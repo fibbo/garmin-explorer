@@ -230,7 +230,9 @@ function windowDates(today: Day): Day[] {
 
 /**
  * Days before today keep the old plan's sessions and take only the status,
- * movedTo and activityIds from the draft. Returns every day of the window.
+ * movedTo and activityIds from the draft session with the same id on the same day.
+ * Later sessions whose id a kept past session already uses get a new id.
+ * Returns every day of the window.
  */
 export function mergePastDays(
   old: PlanFile | null,
@@ -239,22 +241,41 @@ export function mergePastDays(
 ): PlanDay[] {
   const draftDays = new Map(draft.days.map((d) => [d.date, d.sessions]));
   const oldDays = new Map((old?.days ?? []).map((d) => [d.date, d.sessions]));
-  const draftSessions = new Map(
-    draft.days.flatMap((d) => d.sessions).map((s) => [s.id, s]),
-  );
+  const dates = windowDates(today);
 
-  return windowDates(today).map((date) => {
-    if (date >= today || !old)
-      return { date, sessions: draftDays.get(date) ?? [] };
-    const sessions = (oldDays.get(date) ?? []).map((s) => {
-      const update = draftSessions.get(s.id);
-      if (!update) return s;
-      return {
-        ...s,
-        status: update.status,
-        movedTo: update.movedTo,
-        activityIds: update.activityIds,
-      };
+  const used = new Set<string>();
+  const past = new Map<Day, PlanSession[]>();
+  if (old)
+    for (const date of dates) {
+      if (date >= today) break;
+      const sessions = (oldDays.get(date) ?? []).map((s) => {
+        const update = draftDays.get(date)?.find((d) => d.id === s.id);
+        if (!update) return s;
+        return {
+          ...s,
+          status: update.status,
+          movedTo: update.movedTo,
+          activityIds: update.activityIds,
+        };
+      });
+      sessions.forEach((s) => used.add(s.id));
+      past.set(date, sessions);
+    }
+
+  const uniqueId = (id: string) => {
+    let next = id;
+    for (let n = 2; used.has(next); n++) next = `${id}-${n}`;
+    return next;
+  };
+
+  return dates.map((date) => {
+    const kept = past.get(date);
+    if (kept) return { date, sessions: kept };
+    const sessions = (draftDays.get(date) ?? []).map((s) => {
+      if (!old) return s;
+      const id = uniqueId(s.id);
+      used.add(id);
+      return id === s.id ? s : { ...s, id };
     });
     return { date, sessions };
   });
