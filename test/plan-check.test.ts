@@ -267,6 +267,64 @@ test("past days keep the old sessions, only the status comes from Claude", () =>
   assert.deepEqual(days.find((d) => d.date === "2026-12-20")!.sessions, []);
 });
 
+test("a past session cannot be rewritten through a future copy", () => {
+  const old = plan([
+    {
+      date: "2026-12-01",
+      sessions: [session("a", { status: "done", activityIds: [10] })],
+    },
+  ]);
+  const days = mergePastDays(
+    old,
+    draft([{ date: "2026-12-10", sessions: [session("a")] }]),
+    today,
+  );
+  const past = days.find((d) => d.date === "2026-12-01")!.sessions[0];
+  assert.equal(past.status, "done");
+  assert.deepEqual(past.activityIds, [10]);
+  assert.equal(
+    days.find((d) => d.date === "2026-12-10")!.sessions[0].id,
+    "a-2",
+  );
+});
+
+test("a past session the draft omits keeps its old values", () => {
+  const old = plan([
+    {
+      date: "2026-12-01",
+      sessions: [
+        session("a", {
+          status: "moved",
+          movedTo: "2026-12-03",
+          activityIds: [11],
+        }),
+      ],
+    },
+  ]);
+  const days = mergePastDays(old, draft([]), today);
+  const a = days.find((d) => d.date === "2026-12-01")!.sessions[0];
+  assert.equal(a.status, "moved");
+  assert.equal(a.movedTo, "2026-12-03");
+  assert.deepEqual(a.activityIds, [11]);
+});
+
+test("merged ids are unique", () => {
+  const old = plan([
+    { date: "2026-12-01", sessions: [session("a"), session("a-2")] },
+  ]);
+  const days = mergePastDays(
+    old,
+    draft([
+      { date: "2026-12-10", sessions: [session("a"), session("b")] },
+      { date: "2026-12-11", sessions: [session("a-2")] },
+    ]),
+    today,
+  );
+  const ids = days.flatMap((d) => d.sessions.map((s) => s.id));
+  assert.equal(new Set(ids).size, ids.length);
+  assert.deepEqual(ids, ["a", "a-2", "a-3", "b", "a-2-2"]);
+});
+
 test("without an old plan the draft's past days are used", () => {
   const days = mergePastDays(
     null,
