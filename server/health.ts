@@ -60,7 +60,7 @@ export function datesToFetch(stored: HealthDay[], today: Day): Day[] {
 
 /** Fetches the missing health days into data/health.json. Returns whether the file changed. */
 export async function syncHealth(
-  api: GarminApi,
+  api: Pick<GarminApi, "dailySummary" | "hrvDays" | "vo2maxDays">,
   out: string,
   today: Day,
   report: (event: SyncEvent) => void,
