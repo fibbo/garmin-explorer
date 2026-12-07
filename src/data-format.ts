@@ -71,6 +71,112 @@ export interface Index {
   activities: Summary[];
 }
 
+export const HEALTH_VERSION = 1;
+export const COACH_VERSION = 1;
+export const PLAN_VERSION = 1;
+
+/** One day in data/health.json */
+export interface HealthDay {
+  date: string;
+  rhr: Num;
+  rhr7: Num;
+  /** s */
+  sleep: Num;
+  stress: Num;
+  bbWake: Num;
+  bbHigh: Num;
+  bbLow: Num;
+  spo2: Num;
+  resp: Num;
+  /** ms */
+  hrv: Num;
+  hrvWeek: Num;
+  hrvLow: Num;
+  hrvHigh: Num;
+  hrvStatus: string | null;
+  vo2Run: Num;
+  vo2Bike: Num;
+}
+
+export interface HealthFile {
+  version: number;
+  generated: string;
+  /** Oldest first */
+  days: HealthDay[];
+}
+
+/** data/coach.json: the notes the user wrote for the coach */
+export interface CoachFile {
+  version: number;
+  notes: string;
+  /** ISO 8601 */
+  updated: string;
+}
+
+export const PLAN_SPORTS = [
+  "run",
+  "bike",
+  "swim",
+  "hike",
+  "strength",
+  "other",
+] as const;
+export type PlanSport = (typeof PLAN_SPORTS)[number];
+
+export interface PlanSession {
+  id: string;
+  sport: PlanSport;
+  title: string;
+  /** The line under the title in the calendar cell */
+  short: string;
+  minutes: number;
+  km: number | null;
+  /** e.g. "Z2" or "4:15/km" */
+  intensity: string;
+  warmup: string;
+  main: string;
+  cooldown: string;
+  why: string;
+  /** Past sessions only */
+  status: "done" | "missed" | "moved" | null;
+  /** The day it was done instead, when moved */
+  movedTo: string | null;
+  activityIds: number[];
+}
+
+export interface PlanDay {
+  date: string;
+  sessions: PlanSession[];
+}
+
+export interface PlanPhase {
+  name: string;
+  start: string;
+  end: string;
+  focus: string;
+}
+
+/** What Claude returns */
+export interface PlanDraft {
+  note: { title: string; text: string };
+  phases: PlanPhase[];
+  days: PlanDay[];
+}
+
+/** data/plan.json */
+export interface PlanFile extends PlanDraft {
+  version: number;
+  generated: string;
+  basedOn: {
+    date: string;
+    activityId: number | null;
+    healthDate: string | null;
+    notesUpdated: string | null;
+  };
+  /** Ids of sessions that differ from the previous plan */
+  changed: string[];
+}
+
 /**
  * How badly a recording fits an activity: the difference in start time plus
  * the difference in duration, both in seconds.
@@ -89,4 +195,11 @@ export type SyncEvent =
   | { type: "status"; text: string }
   | { type: "progress"; done: number; total: number; text: string }
   | { type: "done"; text: string; changed: boolean }
-  | { type: "error"; text: string };
+  | { type: "error"; text: string }
+  /** data/ changed mid-run; the page reloads it */
+  | { type: "saved" }
+  | {
+      type: "plan";
+      state: "updating" | "updated" | "unchanged" | "failed";
+      text: string;
+    };

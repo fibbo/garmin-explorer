@@ -7,7 +7,18 @@ import {
   writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
-import { DATA_VERSION, type Index, type Summary } from "../src/data-format.ts";
+import {
+  COACH_VERSION,
+  DATA_VERSION,
+  HEALTH_VERSION,
+  PLAN_VERSION,
+  type CoachFile,
+  type HealthDay,
+  type HealthFile,
+  type Index,
+  type PlanFile,
+  type Summary,
+} from "../src/data-format.ts";
 import type { FitScan } from "./fit-scan.ts";
 
 export const DATA_DIR = join(import.meta.dirname, "..", "data");
@@ -45,6 +56,53 @@ export function writeIndex(out: string, activities: Summary[]) {
     activities,
   };
   writeAtomically(join(out, "index.json"), JSON.stringify(index));
+}
+
+/** The file as JSON, or null when it is missing, unreadable or from another version. */
+function readVersioned<T extends { version: number }>(
+  path: string,
+  version: number,
+): T | null {
+  if (!existsSync(path)) return null;
+  try {
+    const file = JSON.parse(readFileSync(path, "utf8")) as T;
+    return file?.version === version ? file : null;
+  } catch {
+    return null;
+  }
+}
+
+export const readHealth = (out: string) =>
+  readVersioned<HealthFile>(join(out, "health.json"), HEALTH_VERSION);
+
+export function writeHealth(out: string, days: HealthDay[]) {
+  days.sort((a, b) => a.date.localeCompare(b.date));
+  const health: HealthFile = {
+    version: HEALTH_VERSION,
+    generated: new Date().toISOString(),
+    days,
+  };
+  writeAtomically(join(out, "health.json"), JSON.stringify(health));
+}
+
+export const readCoach = (out: string) =>
+  readVersioned<CoachFile>(join(out, "coach.json"), COACH_VERSION);
+
+export function writeCoach(out: string, notes: string) {
+  const coach: CoachFile = {
+    version: COACH_VERSION,
+    notes,
+    updated: new Date().toISOString(),
+  };
+  writeAtomically(join(out, "coach.json"), JSON.stringify(coach));
+  return coach;
+}
+
+export const readPlan = (out: string) =>
+  readVersioned<PlanFile>(join(out, "plan.json"), PLAN_VERSION);
+
+export function writePlan(out: string, plan: PlanFile) {
+  writeAtomically(join(out, "plan.json"), JSON.stringify(plan));
 }
 
 /** Stores the .fit file of an activity and flags it in the summary. false when it has no samples. */
