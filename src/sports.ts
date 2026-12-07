@@ -1,4 +1,4 @@
-import type { Activity, SportKey } from "./types";
+import type { Activity, SportKey } from "./types.ts";
 
 export interface Sport {
   key: SportKey;

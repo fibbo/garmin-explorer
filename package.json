@@ -8,7 +8,8 @@
   "scripts": {
     "build": "npm run check && vite build",
     "watch": "vite build --watch",
-    "check": "svelte-check --fail-on-warnings && tsc -p server",
+    "check": "svelte-check --fail-on-warnings && tsc -p server && tsc -p test",
+    "test": "node --test \"test/**/*.test.ts\"",
     "format": "prettier --write .",
     "serve": "node server/serve.ts",
     "sync": "node server/sync.ts",
