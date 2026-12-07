@@ -48,7 +48,8 @@ function showEvent(event: SyncEvent) {
       event.done / event.total,
     );
   else if (event.type === "status") showPanel("busy", event.text);
-  else showPanel(event.type, event.text);
+  else if (event.type === "done" || event.type === "error")
+    showPanel(event.type, event.text);
 }
 
 /** The JSON lines of a streamed response, as they arrive */

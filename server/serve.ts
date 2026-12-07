@@ -56,7 +56,9 @@ function startSync(): SyncRun {
       console.log(
         event.type === "progress"
           ? `  ${event.done}/${event.total} ${event.text}`
-          : event.text,
+          : event.type === "saved"
+            ? "Saved"
+            : event.text,
       );
     }
     run.listeners.forEach((listener) => listener(event));

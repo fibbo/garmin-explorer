@@ -161,7 +161,7 @@ function printEvent(event: SyncEvent) {
   if (event.type === "progress")
     console.log(`  ${event.done}/${event.total} ${event.text}`);
   else if (event.type === "error") console.error(event.text);
-  else console.log(event.text);
+  else if (event.type !== "saved") console.log(event.text);
 }
 
 const { values } = parseArgs({
