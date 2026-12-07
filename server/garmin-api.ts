@@ -31,6 +31,21 @@ export interface ApiActivity {
   [field: string]: unknown;
 }
 
+/** One day of HRV, only the fields we read. */
+export interface ApiHrv {
+  calendarDate: string;
+  lastNightAvg?: number | null;
+  weeklyAvg?: number | null;
+  status?: string | null;
+  baseline?: { balancedLow?: number; balancedUpper?: number } | null;
+}
+
+/** One VO2 max measurement. Days without a measurement are not listed. */
+export interface ApiVo2 {
+  generic?: { calendarDate: string; vo2MaxPreciseValue?: number } | null;
+  cycling?: { calendarDate: string; vo2MaxPreciseValue?: number } | null;
+}
+
 /** Reports a retry, e.g. "HTTP 503, retrying in 10 s" */
 type Log = (text: string) => void;
 
@@ -133,5 +148,38 @@ export class GarminApi {
     return Object.values(
       unzipSync(zip, { filter: (f) => f.name.toLowerCase().endsWith(".fit") }),
     );
+  }
+
+  /** The response as JSON. null when the body is empty. */
+  async #json<T>(path: string) {
+    const text = new TextDecoder().decode(await this.#get(path));
+    return text.trim() ? (JSON.parse(text) as T) : null;
+  }
+
+  /** The daily summary of a day. null when Garmin has none. */
+  async dailySummary(date: string) {
+    try {
+      return await this.#json<Record<string, unknown>>(
+        `/usersummary-service/usersummary/daily/?calendarDate=${date}`,
+      );
+    } catch (error) {
+      if (error instanceof HttpError && error.status === 404) return null;
+      throw error;
+    }
+  }
+
+  /** HRV of each day from `from` to `to`. One request covers a year. */
+  async hrvDays(from: string, to: string) {
+    const body = await this.#json<{ hrvSummaries?: ApiHrv[] | null }>(
+      `/hrv-service/hrv/daily/${from}/${to}`,
+    );
+    return body?.hrvSummaries ?? [];
+  }
+
+  async vo2maxDays(from: string, to: string) {
+    const body = await this.#json<ApiVo2[]>(
+      `/metrics-service/metrics/maxmet/daily/${from}/${to}`,
+    );
+    return body ?? [];
   }
 }

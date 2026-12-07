@@ -9,6 +9,7 @@
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import type { Summary, SyncEvent } from "../src/data-format.ts";
+import { todayLocal } from "../src/days.ts";
 import {
   DATA_DIR,
   fitPath,
@@ -19,6 +20,7 @@ import {
   writeIndex,
 } from "./data-dir.ts";
 import { scanFit } from "./fit-scan.ts";
+import { syncHealth } from "./health.ts";
 import { type ApiActivity, GarminApi, KEY_URL } from "./garmin-api.ts";
 
 /** "2026-10-27 11:50:41" -> ms, reading it as UTC. For the local time this gives the wall clock, like the export. */
@@ -146,14 +148,22 @@ async function sync(out: string, report: (event: SyncEvent) => void) {
   }
   writeIndex(out, activities);
 
-  const changed = JSON.stringify(activities) !== before;
-  const text = added
-    ? count(added, "new activity", "new activities")
-    : recordings
-      ? `${count(recordings, "recording", "recordings")} downloaded`
-      : changed
-        ? "Activities updated"
-        : "Everything is up to date";
+  const today = todayLocal();
+  const healthChanged = await syncHealth(api, out, today, report);
+
+  const activitiesChanged = JSON.stringify(activities) !== before;
+  const changed = activitiesChanged || healthChanged;
+  const text =
+    (added
+      ? count(added, "new activity", "new activities")
+      : recordings
+        ? `${count(recordings, "recording", "recordings")} downloaded`
+        : changed
+          ? "Activities updated"
+          : healthChanged
+            ? "Health data updated"
+            : "Everything is up to date") + `, health up to ${today}`;
+  if (changed) report({ type: "saved" });
   report({ type: "done", text, changed });
 }
 
