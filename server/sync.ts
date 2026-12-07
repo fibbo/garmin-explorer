@@ -158,7 +158,7 @@ async function sync(out: string, report: (event: SyncEvent) => void) {
       ? count(added, "new activity", "new activities")
       : recordings
         ? `${count(recordings, "recording", "recordings")} downloaded`
-        : changed
+        : activitiesChanged
           ? "Activities updated"
           : healthChanged
             ? "Health data updated"

@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
-import { datesToFetch, healthDay } from "../server/health.ts";
+import { readHealth, writeHealth } from "../server/data-dir.ts";
+import type { ApiHrv, ApiVo2 } from "../server/garmin-api.ts";
+import { datesToFetch, healthDay, syncHealth } from "../server/health.ts";
 import type { HealthDay } from "../src/data-format.ts";
 
 const day = (date: string): HealthDay =>
@@ -72,4 +77,86 @@ test("datesToFetch backfills a year, then continues from the newest day", () => 
     "2026-12-07",
     "2026-12-08",
   ]);
+});
+
+const fakeApi = (
+  rhr: (date: string) => number | null,
+  hrv: ApiHrv[] = [],
+  vo2: ApiVo2[] = [],
+) => ({
+  dailySummary: async (date: string) => {
+    const value = rhr(date);
+    return value === null ? null : { restingHeartRate: value };
+  },
+  hrvDays: async () => hrv,
+  vo2maxDays: async () => vo2,
+});
+
+const tempDir = () => mkdtempSync(join(tmpdir(), "health-sync-"));
+
+test("syncHealth fetches the newest stored day again and merges by date", async () => {
+  const out = tempDir();
+  writeHealth(out, [day("2026-12-05"), day("2026-12-06")]);
+  const fetched: string[] = [];
+  const api = fakeApi((date) => {
+    fetched.push(date);
+    return 50;
+  });
+  const changed = await syncHealth(api, out, "2026-12-07", () => {});
+  assert.equal(changed, true);
+  assert.deepEqual(fetched, ["2026-12-06", "2026-12-07"]);
+  const days = readHealth(out)?.days ?? [];
+  assert.deepEqual(
+    days.map((d) => [d.date, d.rhr]),
+    [
+      ["2026-12-05", null],
+      ["2026-12-06", 50],
+      ["2026-12-07", 50],
+    ],
+  );
+});
+
+test("syncHealth reports whether the data changed", async () => {
+  const out = tempDir();
+  const api = fakeApi(() => 50);
+  assert.equal(await syncHealth(api, out, "2026-12-07", () => {}), true);
+  assert.equal(await syncHealth(api, out, "2026-12-07", () => {}), false);
+  assert.equal(
+    await syncHealth(
+      fakeApi(() => 51),
+      out,
+      "2026-12-07",
+      () => {},
+    ),
+    true,
+  );
+});
+
+test("syncHealth copes with empty HRV and VO2max lists", async () => {
+  const out = tempDir();
+  await syncHealth(
+    fakeApi(() => 50),
+    out,
+    "2026-12-07",
+    () => {},
+  );
+  const last = readHealth(out)?.days.at(-1);
+  assert.equal(last?.rhr, 50);
+  assert.equal(last?.hrv, null);
+  assert.equal(last?.vo2Run, null);
+});
+
+test("syncHealth fills HRV and VO2max from the lists", async () => {
+  const out = tempDir();
+  const api = fakeApi(
+    () => 50,
+    [{ calendarDate: "2026-12-07", lastNightAvg: 60 }],
+    [{ generic: { calendarDate: "2026-12-07", vo2MaxPreciseValue: 50.1 } }],
+  );
+  const events: string[] = [];
+  await syncHealth(api, out, "2026-12-07", (e) => events.push(e.type));
+  const last = readHealth(out)?.days.at(-1);
+  assert.equal(last?.hrv, 60);
+  assert.equal(last?.vo2Run, 50.1);
+  assert.equal(events[0], "status");
 });
