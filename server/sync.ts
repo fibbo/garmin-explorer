@@ -4,7 +4,8 @@
 //
 // Refreshes the summaries of all activities and downloads the .fit file of every
 // activity that has none in data/fit/ yet. Works on top of an imported export or
-// on an empty data/ folder. When the server starts it as a child process, it
+// on an empty data/ folder. It then asks Claude Code to update the training
+// plan. With --only plan it does just that. When the server starts it as a child process, it
 // sends its progress as SyncEvent messages instead of printing it.
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
@@ -20,6 +21,7 @@ import {
   writeIndex,
 } from "./data-dir.ts";
 import { scanFit } from "./fit-scan.ts";
+import { runPlanStep } from "./coach.ts";
 import { syncHealth } from "./health.ts";
 import { type ApiActivity, GarminApi, KEY_URL } from "./garmin-api.ts";
 
@@ -164,7 +166,35 @@ async function sync(out: string, report: (event: SyncEvent) => void) {
             ? "Health data updated"
             : "Everything is up to date") + `, health up to ${today}`;
   if (changed) report({ type: "saved" });
-  report({ type: "done", text, changed });
+  let failure = "";
+  const plan = await runPlanStep(
+    out,
+    (e) => {
+      if (e.type === "plan" && e.state === "failed") failure = e.text;
+      report(e);
+    },
+    { force: false },
+  );
+  report({
+    type: "done",
+    text: plan === "failed" ? `${text}. Plan not updated: ${failure}` : text,
+    changed: changed || plan === "updated",
+  });
+}
+
+async function planOnly(out: string, report: (event: SyncEvent) => void) {
+  mkdirSync(out, { recursive: true });
+  let text = "";
+  const result = await runPlanStep(
+    out,
+    (e) => {
+      if (e.type === "plan") text = e.text;
+      report(e);
+    },
+    { force: true },
+  );
+  if (result === "failed") report({ type: "error", text });
+  else report({ type: "done", text, changed: result === "updated" });
 }
 
 function printEvent(event: SyncEvent) {
@@ -175,12 +205,16 @@ function printEvent(event: SyncEvent) {
 }
 
 const { values } = parseArgs({
-  options: { out: { type: "string", default: DATA_DIR } },
+  options: {
+    out: { type: "string", default: DATA_DIR },
+    only: { type: "string" },
+  },
 });
 const send = process.send?.bind(process);
 const report = send ? (event: SyncEvent) => send(event) : printEvent;
 try {
-  await sync(values.out, report);
+  if (values.only === "plan") await planOnly(values.out, report);
+  else await sync(values.out, report);
 } catch (error) {
   if (!(error instanceof UserError)) throw error;
   report({ type: "error", text: error.message });

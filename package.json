@@ -13,6 +13,7 @@
     "format": "prettier --write .",
     "serve": "node server/serve.ts",
     "sync": "node server/sync.ts",
+    "coach": "node server/coach.ts",
     "import": "node server/import.ts"
   },
   "dependencies": {

@@ -4,7 +4,8 @@
 //
 // Only listens on 127.0.0.1. GET /api/sync says whether a sync is running.
 // POST /api/sync starts one, unless one is running already, and streams its
-// SyncEvents as JSON lines until it ends.
+// SyncEvents as JSON lines until it ends. POST /api/sync?only=plan runs just the
+// plan update. POST /api/coach saves the notes for the coach.
 import { execFile, fork } from "node:child_process";
 import { createReadStream, type Stats, statSync } from "node:fs";
 import {
@@ -15,6 +16,7 @@ import {
 import { extname, join, normalize, sep } from "node:path";
 import { parseArgs } from "node:util";
 import type { SyncEvent } from "../src/data-format.ts";
+import { DATA_DIR, writeCoach } from "./data-dir.ts";
 
 const ROOT = join(import.meta.dirname, "..");
 /** The page, built into dist/ by `npm run build` */
@@ -48,22 +50,22 @@ interface SyncRun {
 /** The sync that is running, if any */
 let current: SyncRun | null = null;
 
-function startSync(): SyncRun {
+function logLine(event: SyncEvent): string {
+  if (event.type === "progress")
+    return `  ${event.done}/${event.total} ${event.text}`;
+  return event.type === "saved" ? "Saved" : event.text;
+}
+
+function startSync(args: string[]): SyncRun {
   const run: SyncRun = { events: [], listeners: new Set() };
   const emit = (event: SyncEvent | null) => {
     if (event) {
       run.events.push(event);
-      console.log(
-        event.type === "progress"
-          ? `  ${event.done}/${event.total} ${event.text}`
-          : event.type === "saved"
-            ? "Saved"
-            : event.text,
-      );
+      console.log(logLine(event));
     }
     run.listeners.forEach((listener) => listener(event));
   };
-  const child = fork(join(import.meta.dirname, "sync.ts"), [], {
+  const child = fork(join(import.meta.dirname, "sync.ts"), args, {
     stdio: ["ignore", "inherit", "inherit", "ipc"],
   });
   child.on("message", (event: SyncEvent) => emit(event));
@@ -84,8 +86,8 @@ function startSync(): SyncRun {
   return run;
 }
 
-function streamSync(res: ServerResponse) {
-  const run = (current ??= startSync());
+function streamSync(res: ServerResponse, args: string[]) {
+  const run = (current ??= startSync(args));
   res.writeHead(200, {
     "Content-Type": "application/x-ndjson",
     "Cache-Control": "no-store",
@@ -142,10 +144,45 @@ function send(res: ServerResponse, status: number, text: string) {
   res.end(text);
 }
 
+const MAX_NOTES = 10_000;
+/** Enough for 10000 characters of any script, plus the JSON around them */
+const MAX_BODY = MAX_NOTES * 4 + 1000;
+
+async function readBody(req: IncomingMessage): Promise<string | null> {
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const chunk of req as AsyncIterable<Buffer>) {
+    size += chunk.length;
+    if (size <= MAX_BODY) chunks.push(chunk);
+  }
+  return size > MAX_BODY ? null : Buffer.concat(chunks).toString("utf8");
+}
+
+async function saveCoach(req: IncomingMessage, res: ServerResponse) {
+  const body = await readBody(req);
+  if (body === null) return send(res, 400, "The request is too large");
+  let notes: unknown;
+  try {
+    notes = (JSON.parse(body) as { notes?: unknown } | null)?.notes;
+  } catch {
+    return send(res, 400, "The body must be JSON");
+  }
+  if (typeof notes !== "string")
+    return send(res, 400, 'The body must be {"notes": text}');
+  if (notes.length > MAX_NOTES)
+    return send(res, 400, `The notes can have at most ${MAX_NOTES} characters`);
+  const coach = writeCoach(DATA_DIR, notes);
+  res.writeHead(200, {
+    "Content-Type": "application/json",
+    "Cache-Control": "no-store",
+  });
+  res.end(JSON.stringify(coach));
+}
+
 const server = createServer((req, res) => {
   const host = req.headers.host ?? "";
   if (!HOSTS.has(host)) return send(res, 403, "Forbidden");
-  const path = new URL(req.url ?? "/", url).pathname;
+  const { pathname: path, searchParams } = new URL(req.url ?? "/", url);
   if (path === "/api/sync") {
     if (req.method === "GET") {
       res.writeHead(200, {
@@ -156,8 +193,17 @@ const server = createServer((req, res) => {
     }
     // Other sites can send a POST to localhost too. Browsers add their origin.
     if (req.method === "POST" && req.headers.origin === `http://${host}`)
-      return streamSync(res);
+      return streamSync(
+        res,
+        searchParams.get("only") === "plan" ? ["--only", "plan"] : [],
+      );
     return send(res, req.method === "POST" ? 403 : 405, "Not allowed");
+  }
+  if (path === "/api/coach") {
+    if (req.method !== "POST") return send(res, 405, "Not allowed");
+    if (req.headers.origin !== `http://${host}`)
+      return send(res, 403, "Not allowed");
+    return saveCoach(req, res);
   }
   if (req.method !== "GET" && req.method !== "HEAD")
     return send(res, 405, "Not allowed");
