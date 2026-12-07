@@ -1,0 +1,86 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import type { HealthDay, Summary } from "../src/data-format.ts";
+import { COACH_SYSTEM_PROMPT, buildPrompt } from "../server/coach-prompt.ts";
+
+function run(id: number, day: string, dist: number): Summary {
+  return {
+    id,
+    name: "Run",
+    type: "running",
+    local: Date.parse(`${day}T07:00:00Z`),
+    dist,
+    dur: 3000,
+    mov: 3000,
+    spd: dist / 3000,
+    hr: 150,
+    maxHr: 170,
+    te: 3,
+    teLabel: "TEMPO",
+    load: 100,
+    zones: [0, 600, 1200, 600, 600, 0, 0],
+  } as unknown as Summary;
+}
+
+function hd(date: string): HealthDay {
+  return { date, rhr: 46, sleep: 25200, bbWake: 70, hrv: 60 } as HealthDay;
+}
+
+test("buildPrompt includes the notes and the window", () => {
+  const p = buildPrompt({
+    today: "2026-12-08",
+    coach: { version: 1, notes: "Sub-20 5K by June 2027", updated: "" },
+    plan: null,
+    activities: [],
+    health: [],
+  });
+  assert.match(p, /Sub-20 5K by June 2027/);
+  assert.match(p, /2026-11-30/);
+  assert.match(p, /2027-01-03/);
+});
+
+test("only the last 8 weeks of activities are listed, but 12 months of weekly running", () => {
+  const p = buildPrompt({
+    today: "2026-12-08",
+    coach: null,
+    plan: null,
+    health: [],
+    activities: [
+      run(1, "2026-12-06", 14000),
+      run(2, "2026-10-01", 10000),
+      run(3, "2026-03-02", 8000),
+    ],
+  });
+  assert.match(p, /"id":1/);
+  assert.doesNotMatch(p, /"id":2/);
+  assert.match(p, /"monday":"2026-03-02","km":8/);
+});
+
+test("health is limited to the last 4 weeks", () => {
+  const p = buildPrompt({
+    today: "2026-12-08",
+    coach: null,
+    plan: null,
+    activities: [],
+    health: [hd("2026-11-01"), hd("2026-12-01")],
+  });
+  assert.match(p, /2026-12-01/);
+  assert.doesNotMatch(p, /"date":"2026-11-01"/);
+});
+
+test("activity rows have pace and zone minutes", () => {
+  const p = buildPrompt({
+    today: "2026-12-08",
+    coach: null,
+    plan: null,
+    health: [],
+    activities: [run(1, "2026-12-06", 10000)],
+  });
+  assert.match(p, /"pace":"5:00\/km"/);
+  assert.match(p, /"zones":\[0,10,20,10,10,0,0\]/);
+});
+
+test("the system prompt has no em dash and names no goals", () => {
+  assert.ok(!COACH_SYSTEM_PROMPT.includes(String.fromCharCode(0x2014)));
+  assert.doesNotMatch(COACH_SYSTEM_PROMPT, /sub-20|ultra/i);
+});
