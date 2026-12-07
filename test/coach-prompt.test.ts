@@ -84,3 +84,28 @@ test("the system prompt has no em dash and names no goals", () => {
   assert.ok(!COACH_SYSTEM_PROMPT.includes(String.fromCharCode(0x2014)));
   assert.doesNotMatch(COACH_SYSTEM_PROMPT, /sub-20|ultra/i);
 });
+
+test("the system prompt states the window and format rules", () => {
+  assert.match(COACH_SYSTEM_PROMPT, /plan window/);
+  assert.match(COACH_SYSTEM_PROMPT, /5 calendar weeks/);
+  assert.doesNotMatch(COACH_SYSTEM_PROMPT, /4-week/);
+  assert.match(COACH_SYSTEM_PROMPT, /YYYY-MM-DD/);
+  assert.match(COACH_SYSTEM_PROMPT, /unique across the whole plan/);
+  assert.match(COACH_SYSTEM_PROMPT, /status null and movedTo null/);
+  assert.match(COACH_SYSTEM_PROMPT, /0 to 600/);
+  assert.match(COACH_SYSTEM_PROMPT, /0 to 200/);
+  assert.match(COACH_SYSTEM_PROMPT, /run, bike, swim, hike, strength, other/);
+});
+
+test("the system prompt handles a missing plan and keeps past sessions", () => {
+  assert.match(
+    COACH_SYSTEM_PROMPT,
+    /If there is no current plan, leave the days before today without sessions/,
+  );
+  assert.match(COACH_SYSTEM_PROMPT, /keep its id and its day exactly/);
+});
+
+test("the system prompt explains the units", () => {
+  assert.match(COACH_SYSTEM_PROMPT, /7 values in minutes/);
+  assert.match(COACH_SYSTEM_PROMPT, /sleep is in seconds and hrv is in ms/);
+});
