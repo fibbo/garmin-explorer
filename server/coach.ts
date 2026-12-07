@@ -1,0 +1,113 @@
+// Asks Claude Code for an updated training plan and saves it as data/plan.json.
+//
+// Usage: npm run coach [-- --out data]
+//
+// Forces an update. A sync runs the same step after it has saved activities and health.
+import { parseArgs } from "node:util";
+import {
+  PLAN_VERSION,
+  type PlanFile,
+  type SyncEvent,
+} from "../src/data-format.ts";
+import { type Day, todayLocal } from "../src/days.ts";
+import { ClaudeError, findClaude, runClaude } from "./claude.ts";
+import { buildPrompt, COACH_SYSTEM_PROMPT } from "./coach-prompt.ts";
+import {
+  DATA_DIR,
+  readCoach,
+  readHealth,
+  readIndex,
+  readPlan,
+  writePlan,
+} from "./data-dir.ts";
+import {
+  changedSessions,
+  checkDraft,
+  mergePastDays,
+  needsUpdate,
+  PLAN_SCHEMA,
+  PlanError,
+} from "./plan-check.ts";
+
+/** Updates data/plan.json when it is out of date (or always with `force`). Failures are reported and keep the old plan. */
+export async function runPlanStep(
+  out: string,
+  report: (e: SyncEvent) => void,
+  o: {
+    force: boolean;
+    today?: Day;
+    bin?: string | null;
+    timeoutMs?: number;
+  },
+): Promise<"updated" | "unchanged" | "failed"> {
+  const today = o.today ?? todayLocal();
+  const activities = readIndex(out);
+  const health = readHealth(out)?.days ?? [];
+  const coach = readCoach(out);
+  const plan = readPlan(out);
+
+  const latest = activities.reduce<(typeof activities)[number] | null>(
+    (a, b) => (!a || b.start > a.start ? b : a),
+    null,
+  );
+  const basedOn: PlanFile["basedOn"] = {
+    date: today,
+    activityId: latest?.id ?? null,
+    healthDate:
+      health.findLast((h) => h.rhr != null || h.hrv != null || h.sleep != null)
+        ?.date ?? null,
+    notesUpdated: coach?.updated ?? null,
+  };
+
+  if (!o.force && !needsUpdate({ plan, today, ...basedOn })) {
+    report({
+      type: "plan",
+      state: "unchanged",
+      text: "The plan is up to date",
+    });
+    return "unchanged";
+  }
+
+  report({ type: "plan", state: "updating", text: "Updating the plan" });
+  try {
+    const draft = checkDraft(
+      await runClaude({
+        bin: o.bin === undefined ? findClaude() : o.bin,
+        prompt: buildPrompt({ today, coach, plan, activities, health }),
+        systemPrompt: COACH_SYSTEM_PROMPT,
+        schema: PLAN_SCHEMA,
+        timeoutMs: o.timeoutMs ?? 300_000,
+      }),
+      { today, activityIds: new Set(activities.map((a) => a.id)) },
+    );
+    const days = mergePastDays(plan, draft, today);
+    writePlan(out, {
+      version: PLAN_VERSION,
+      generated: new Date().toISOString(),
+      basedOn,
+      note: draft.note,
+      phases: draft.phases,
+      days,
+      changed: changedSessions(plan, days, today),
+    });
+    report({ type: "plan", state: "updated", text: draft.note.title });
+    return "updated";
+  } catch (error) {
+    if (!(error instanceof ClaudeError || error instanceof PlanError))
+      throw error;
+    report({ type: "plan", state: "failed", text: error.message });
+    return "failed";
+  }
+}
+
+if (import.meta.main) {
+  const { values } = parseArgs({
+    options: { out: { type: "string", default: DATA_DIR } },
+  });
+  const result = await runPlanStep(
+    values.out,
+    (e) => e.type === "plan" && console.log(e.text),
+    { force: true },
+  );
+  if (result === "failed") process.exitCode = 1;
+}

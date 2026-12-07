@@ -1,0 +1,105 @@
+import assert from "node:assert/strict";
+import {
+  chmodSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, before, beforeEach, test } from "node:test";
+import {
+  DATA_VERSION,
+  HEALTH_VERSION,
+  type HealthDay,
+  type Summary,
+  type SyncEvent,
+} from "../src/data-format.ts";
+import { runPlanStep } from "../server/coach.ts";
+import { readPlan } from "../server/data-dir.ts";
+
+const fixtures = join(import.meta.dirname, "fixtures");
+const PLAN = join(fixtures, "fake-claude-plan.ts");
+const OK = join(fixtures, "fake-claude-ok.ts");
+const LOGGED_OUT = join(fixtures, "fake-claude-logged-out.ts");
+const today = "2026-12-08";
+
+let dir: string;
+
+before(() => {
+  for (const f of [PLAN, OK, LOGGED_OUT]) chmodSync(f, 0o755);
+});
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), "coach-test-"));
+  const run = (id: number, day: number) =>
+    ({
+      id,
+      name: "Run",
+      type: "running",
+      start: Date.UTC(2026, 11, day, 6),
+      local: Date.UTC(2026, 11, day, 7),
+      dist: 8000,
+      dur: 2400,
+    }) as Summary;
+  writeFileSync(
+    join(dir, "index.json"),
+    JSON.stringify({
+      version: DATA_VERSION,
+      generated: "",
+      activities: [run(3, 6), run(2, 3), run(1, 1)],
+    }),
+  );
+  const day = (date: string, rhr: number | null) =>
+    ({ date, rhr, hrv: null, sleep: null }) as HealthDay;
+  writeFileSync(
+    join(dir, "health.json"),
+    JSON.stringify({
+      version: HEALTH_VERSION,
+      generated: "",
+      days: [day("2026-12-06", 50), day("2026-12-07", 51), day(today, null)],
+    }),
+  );
+});
+afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+const step = (o: { force: boolean; bin: string }, events: SyncEvent[] = []) =>
+  runPlanStep(dir, (e) => events.push(e), { today, ...o });
+
+test("writes a plan and reports it", async () => {
+  const events: SyncEvent[] = [];
+  assert.equal(await step({ force: false, bin: PLAN }, events), "updated");
+  const plan = readPlan(dir)!;
+  assert.equal(plan.days.length, 35);
+  assert.equal(plan.basedOn.date, today);
+  assert.equal(plan.basedOn.activityId, 3);
+  assert.equal(plan.basedOn.healthDate, "2026-12-07");
+  assert.deepEqual(
+    events.map((e) => e.type === "plan" && e.state),
+    ["updating", "updated"],
+  );
+});
+
+test("does nothing when nothing changed", async () => {
+  await step({ force: false, bin: PLAN });
+  assert.equal(await step({ force: false, bin: PLAN }), "unchanged");
+});
+
+test("updates again when forced", async () => {
+  await step({ force: false, bin: PLAN });
+  assert.equal(await step({ force: true, bin: PLAN }), "updated");
+});
+
+test("keeps the old plan when Claude fails", async () => {
+  await step({ force: false, bin: PLAN });
+  const before = readFileSync(join(dir, "plan.json"), "utf8");
+  const events: SyncEvent[] = [];
+  assert.equal(await step({ force: true, bin: LOGGED_OUT }, events), "failed");
+  assert.equal(readFileSync(join(dir, "plan.json"), "utf8"), before);
+  assert.match(JSON.stringify(events.at(-1)), /Not logged in/);
+});
+
+test("keeps the old plan when the draft is invalid", async () => {
+  assert.equal(await step({ force: true, bin: OK }), "failed");
+  assert.equal(readPlan(dir), null);
+});
