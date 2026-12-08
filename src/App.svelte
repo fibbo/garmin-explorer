@@ -2,7 +2,7 @@
   import { onMount } from "svelte";
   import ActivitiesView from "./ActivitiesView.svelte";
   import Coach from "./coach/Coach.svelte";
-  import { loadCoachData } from "./coach/coach.svelte.ts";
+  import { loadCoachData } from "./coach/coach-data.svelte";
   import { DataError, loadActivities, NO_DATA_HELP } from "./data";
   import { openRecording } from "./detail/recording.svelte";
   import Header from "./Header.svelte";

@@ -5,7 +5,7 @@
   import { buildCalendar } from "./calendar";
   import Calendar from "./Calendar.svelte";
   import ChangeNote from "./ChangeNote.svelte";
-  import { coach } from "./coach.svelte.ts";
+  import { coach } from "./coach-data.svelte";
   import GoalsCard from "./GoalsCard.svelte";
   import HealthPanel from "./HealthPanel.svelte";
   import PhaseBar from "./PhaseBar.svelte";

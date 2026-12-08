@@ -2,7 +2,7 @@
 <script lang="ts">
   import { addDays, daysBetween, todayLocal } from "../days";
   import { MONTHS, pad2, WEEKDAYS } from "../format";
-  import { coach } from "./coach.svelte.ts";
+  import { coach } from "./coach-data.svelte";
 
   const plan = $derived(coach.plan);
   const status = $derived(coach.planStatus);
