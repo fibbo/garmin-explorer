@@ -49,7 +49,7 @@
       {#each week.days as day (day.date)}
         <div
           class="day"
-          class:rest={!day.sessions.length}
+          class:rest={day.rest}
           class:today={day.isToday}
           style:border-left-color={day.sessions.length
             ? sportColor(day.sessions[0].sport)
@@ -88,11 +88,11 @@
               <span class="s">{s.short}</span>
             </button>
           {/each}
-          {#if !day.sessions.length && hasPlan && !day.unplanned.length}
+          {#if day.rest && hasPlan}
             <div class="t rest-t">Rest</div>
           {/if}
-          {#each day.unplanned as a (a.id)}
-            <a class="unplanned" href="#/a/{a.id}" title={a.name}>+ {a.name}</a>
+          {#each day.extra as a (a.id)}
+            <a class="extra" href="#/a/{a.id}" title={a.name}>+ {a.name}</a>
           {/each}
         </div>
       {/each}
@@ -223,7 +223,7 @@
     overflow: hidden;
     overflow-wrap: break-word;
   }
-  .unplanned {
+  .extra {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -251,12 +251,12 @@
     height: 6px;
     margin-top: 5px;
   }
-  .unplanned {
+  .extra {
     font-size: 11.5px;
     color: var(--muted);
     text-decoration: none;
   }
-  .unplanned:hover {
+  .extra:hover {
     color: var(--text);
     text-decoration: underline;
   }
