@@ -9,7 +9,7 @@ import type {
 import { addDays, dayOfLocal, mondayOf } from "../src/days.ts";
 import type { Day } from "../src/days.ts";
 import { sportOf } from "../src/sports.ts";
-import { planWindow } from "./plan-check.ts";
+import { INTENSITY_FORMAT, planWindow } from "./plan-check.ts";
 
 /** The coach's role and rules */
 export const COACH_SYSTEM_PROMPT = `You are a running coach for one athlete. You keep a training plan up to date from the athlete's activities, health data and notes. The plan covers 5 calendar weeks, called the plan window: last week, this week and the three weeks after. Your answer is only the plan, in the JSON format you are given.
@@ -26,9 +26,11 @@ Plan window and past days:
 Format rules:
 - Only list days inside the plan window. Dates are YYYY-MM-DD, and each date is listed at most once.
 - Session ids are unique across the whole plan.
-- Sessions on today or later have status null and movedTo null.
+- Sessions after today have status null and movedTo null. A session today is "done" when a matching activity exists (set its activityIds), otherwise its status is null.
 - Minutes are 0 to 600. Km is 0 to 200, or null.
 - Sport is one of run, bike, swim, hike, strength, other.
+- Intensity: ${INTENSITY_FORMAT}
+- Short is the line in the calendar cell, the time and the zone, for example "40 min Z2". Keep it under 20 characters.
 
 Units in the data: activity zones are 7 values in minutes (below zone 1, zones 1 to 5, above zone 5). Health sleep is in seconds and hrv is in ms.
 

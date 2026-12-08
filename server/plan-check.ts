@@ -20,6 +20,10 @@ export function planWindow(today: Day): { start: Day; end: Day } {
   return { start, end: addDays(start, WINDOW_DAYS - 1) };
 }
 
+/** How a session's intensity is written, for the prompt and the schema */
+export const INTENSITY_FORMAT =
+  'The heart rate zone (Z1 to Z5, the zones in the activity data) and/or a target pace range, for example "Z2", "4:50-5:00/km" or "Z4, 4:10-4:15/km". For strength or other sessions, an effort like "RPE 6/10".';
+
 const str = { type: "string" };
 const nullableStr = { type: ["string", "null"] };
 
@@ -52,7 +56,7 @@ export const PLAN_SCHEMA = object({
           short: str,
           minutes: { type: "number" },
           km: { type: ["number", "null"] },
-          intensity: str,
+          intensity: { type: "string", description: INTENSITY_FORMAT },
           warmup: str,
           main: str,
           cooldown: str,

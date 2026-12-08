@@ -109,3 +109,21 @@ test("the system prompt explains the units", () => {
   assert.match(COACH_SYSTEM_PROMPT, /7 values in minutes/);
   assert.match(COACH_SYSTEM_PROMPT, /sleep is in seconds and hrv is in ms/);
 });
+
+test("a session today is done when a matching activity exists", () => {
+  assert.doesNotMatch(COACH_SYSTEM_PROMPT, /today or later have status null/);
+  assert.match(
+    COACH_SYSTEM_PROMPT,
+    /Sessions after today have status null and movedTo null/,
+  );
+  assert.match(
+    COACH_SYSTEM_PROMPT,
+    /A session today is "done" when a matching activity exists/,
+  );
+});
+
+test("the system prompt asks for zones or paces as the intensity", () => {
+  assert.match(COACH_SYSTEM_PROMPT, /Z1 to Z5/);
+  assert.match(COACH_SYSTEM_PROMPT, /"Z4, 4:10-4:15\/km"/);
+  assert.match(COACH_SYSTEM_PROMPT, /"RPE 6\/10"/);
+});
