@@ -70,6 +70,9 @@
               .split("/") as piece, i}{#if i}/<wbr />{/if}{piece}{/each}</a
           >{:else}{part.text}{/if}{/each}
     </div>
+    {#if sync.queued}
+      <div class="sync-queued">The sync starts after the plan update.</div>
+    {/if}
     {#if sync.panel.progress != null}
       <div class="sync-bar" style:--progress={sync.panel.progress}></div>
     {/if}
@@ -116,6 +119,10 @@
     color: var(--text-2);
     margin-top: 2px;
     overflow-wrap: break-word;
+  }
+  .sync-queued {
+    color: var(--muted);
+    margin-top: 6px;
   }
   .sync-text a {
     color: var(--accent);

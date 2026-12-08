@@ -12,6 +12,8 @@ export const sync = $state({
   running: false,
   /** The run only updates the plan */
   planOnly: false,
+  /** Sync was clicked during a plan update: a sync starts when it ends */
+  queued: false,
   /** How the plan step of the run ended, null until it did */
   planResult: null as "updated" | "unchanged" | "failed" | null,
   /** The panel can be closed while the sync goes on */
@@ -89,11 +91,13 @@ async function* readEvents(body: ReadableStream<Uint8Array>) {
 
 /**
  * Starts a sync, or only the plan update, or follows the run that is going.
+ * A sync asked for during a plan update starts when it ends.
  * `onChange` runs when the run changed data/.
  */
 export async function startSync(onChange: () => void, only?: "plan") {
   closedWhileBusy = false;
   if (sync.running) {
+    if (!only && sync.planOnly) sync.queued = true;
     sync.panelOpen = true;
     return;
   }
@@ -129,6 +133,10 @@ export async function startSync(onChange: () => void, only?: "plan") {
     sync.running = false;
   }
   if (last?.type === "done" && last.changed) onChange();
+  if (sync.queued) {
+    sync.queued = false;
+    void startSync(onChange);
+  }
 }
 
 /** Shows the Sync button when the server can sync, and follows a sync that is already running. */
