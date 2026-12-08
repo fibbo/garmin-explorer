@@ -110,17 +110,18 @@ function arrow(diff: number): string {
   return diff < 0 ? "↓" : "↑";
 }
 
-/** `diff` is already rounded; zero is steady */
+/** Steady is decided on the raw difference, then the size is rounded for display */
 function compare(
-  diff: number,
+  raw: number,
   suffix: string,
   unit: string,
   higherIsGood: boolean,
+  steadyBelow = 1,
 ): { note: string; trend: Trend } {
-  if (diff === 0) return { note: "→ steady", trend: "flat" };
-  const good = diff > 0 === higherIsGood;
+  if (Math.abs(raw) < steadyBelow) return { note: "→ steady", trend: "flat" };
+  const good = raw > 0 === higherIsGood;
   return {
-    note: `${arrow(diff)} ${Math.abs(diff)}${unit} ${suffix}`,
+    note: `${arrow(raw)} ${Math.round(Math.abs(raw))}${unit} ${suffix}`,
     trend: good ? "good" : "bad",
   };
 }
@@ -139,7 +140,7 @@ function vsAverage(
   const value = String(Math.round(latest));
   if (avg == null) return tile(field, label, value, unit);
   const { note, trend } = compare(
-    Math.round(latest - avg),
+    latest - avg,
     "vs 4 wk avg",
     "",
     higherIsGood,
@@ -177,11 +178,13 @@ function sleepTile(byDate: Map<Day, HealthDay>, today: Day): Tile {
   const value = `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
   const avg = meanOver(byDate, "sleep", today, 28);
   if (avg == null) return tile("sleep", label, value, "");
-  const diff = Math.round((recent - avg) / 60);
-  const { note, trend } =
-    Math.abs(diff) < 5
-      ? { note: "→ steady", trend: "flat" as const }
-      : compare(diff, "vs 4 wk avg", " min", true);
+  const { note, trend } = compare(
+    (recent - avg) / 60,
+    "vs 4 wk avg",
+    " min",
+    true,
+    5,
+  );
   return tile("sleep", label, value, "", note, trend);
 }
 
@@ -200,12 +203,7 @@ function vo2Tile(byDate: Map<Day, HealthDay>, today: Day): Tile {
   if (latest == null) return missing("vo2Run", label, "");
   const value = String(Math.round(latest));
   if (older == null) return tile("vo2Run", label, value, "");
-  const { note, trend } = compare(
-    Math.round(latest - older),
-    "vs 4 wk ago",
-    "",
-    true,
-  );
+  const { note, trend } = compare(latest - older, "vs 4 wk ago", "", true);
   return tile("vo2Run", label, value, "", note, trend);
 }
 
