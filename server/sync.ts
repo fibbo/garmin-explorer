@@ -10,10 +10,11 @@
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import type { Summary, SyncEvent } from "../src/data-format.ts";
-import { todayLocal } from "../src/days.ts";
+import { type Day, todayLocal } from "../src/days.ts";
 import {
   DATA_DIR,
   fitPath,
+  readHealth,
   readIndex,
   round,
   saveFit,
@@ -23,7 +24,18 @@ import {
 import { scanFit } from "./fit-scan.ts";
 import { runPlanStep } from "./coach.ts";
 import { syncHealth } from "./health.ts";
-import { type ApiActivity, GarminApi, KEY_URL } from "./garmin-api.ts";
+import {
+  type ApiActivity,
+  GarminApi,
+  HttpError,
+  KEY_URL,
+} from "./garmin-api.ts";
+
+/** What the sync uses of the Garmin Connect API */
+export type SyncApi = Pick<
+  GarminApi,
+  "activities" | "fitFiles" | "dailySummary" | "hrvDays" | "vo2maxDays"
+>;
 
 /** "2026-10-27 11:50:41" -> ms, reading it as UTC. For the local time this gives the wall clock, like the export. */
 const asUtcMs = (s: string) => Date.parse(`${s.replace(" ", "T")}Z`);
@@ -84,13 +96,23 @@ async function sync(out: string, report: (event: SyncEvent) => void) {
     throw new UserError(
       `GARMIN_API_KEY is not set. Create a key at ${KEY_URL} and set GARMIN_API_KEY in the shell that starts Garmin Explorer.`,
     );
+  const status = (text: string) => report({ type: "status", text });
+  status("Connecting to Garmin Connect");
+  await syncWith(await GarminApi.connect(key, status), out, report, {});
+}
+
+/** Syncs activities and health with `api`, then runs the plan step. */
+export async function syncWith(
+  api: SyncApi,
+  out: string,
+  report: (event: SyncEvent) => void,
+  o: Omit<Parameters<typeof runPlanStep>[2], "force">,
+) {
   mkdirSync(out, { recursive: true });
   const status = (text: string) => report({ type: "status", text });
   const known = new Map(readIndex(out).map((a) => [a.id, a]));
   const before = JSON.stringify([...known.values()]);
 
-  status("Connecting to Garmin Connect");
-  const api = await GarminApi.connect(key, status);
   status("Loading the activity list");
   const remote = await api.activities();
   status(
@@ -149,23 +171,24 @@ async function sync(out: string, report: (event: SyncEvent) => void) {
     if ((i + 1) % 50 === 0) writeIndex(out, activities);
   }
   writeIndex(out, activities);
-
-  const today = todayLocal();
-  const healthChanged = await syncHealth(api, out, today, report);
-
   const activitiesChanged = JSON.stringify(activities) !== before;
-  const changed = activitiesChanged || healthChanged;
+  if (activitiesChanged) report({ type: "saved" });
+
+  const today = o.today ?? todayLocal();
+  const health = await healthStep(api, out, today, report);
+  if (health.changed) report({ type: "saved" });
+
+  const activityText = added
+    ? count(added, "new activity", "new activities")
+    : recordings
+      ? `${count(recordings, "recording", "recordings")} downloaded`
+      : activitiesChanged
+        ? "Activities updated"
+        : null;
   const text =
-    (added
-      ? count(added, "new activity", "new activities")
-      : recordings
-        ? `${count(recordings, "recording", "recordings")} downloaded`
-        : activitiesChanged
-          ? "Activities updated"
-          : healthChanged
-            ? "Health data updated"
-            : "Everything is up to date") + `, health up to ${today}`;
-  if (changed) report({ type: "saved" });
+    health.failure === null
+      ? `${activityText ?? (health.changed ? "Health data updated" : "Everything is up to date")}, health up to ${today}`
+      : `${activityText ?? "No new activities"}. Health not updated: ${health.failure}`;
   let failure = "";
   const plan = await runPlanStep(
     out,
@@ -173,13 +196,37 @@ async function sync(out: string, report: (event: SyncEvent) => void) {
       if (e.type === "plan" && e.state === "failed") failure = e.text;
       report(e);
     },
-    { force: false },
+    { ...o, force: false },
   );
   report({
     type: "done",
     text: plan === "failed" ? `${text}. Plan not updated: ${failure}` : text,
-    changed: changed || plan === "updated",
+    changed: activitiesChanged || health.changed || plan === "updated",
   });
+}
+
+/** Syncs health. A failure is returned instead of thrown, so the sync and the plan step still go on. */
+async function healthStep(
+  api: SyncApi,
+  out: string,
+  today: Day,
+  report: (event: SyncEvent) => void,
+): Promise<{ changed: boolean; failure: string | null }> {
+  const generated = readHealth(out)?.generated;
+  try {
+    return {
+      changed: await syncHealth(api, out, today, report),
+      failure: null,
+    };
+  } catch (error) {
+    if (!(error instanceof UserError || error instanceof HttpError))
+      console.error(error);
+    return {
+      // Some days may have been saved before it failed
+      changed: readHealth(out)?.generated !== generated,
+      failure: error instanceof Error ? error.message : String(error),
+    };
+  }
 }
 
 async function planOnly(out: string, report: (event: SyncEvent) => void) {
@@ -204,19 +251,21 @@ function printEvent(event: SyncEvent) {
   else if (event.type !== "saved") console.log(event.text);
 }
 
-const { values } = parseArgs({
-  options: {
-    out: { type: "string", default: DATA_DIR },
-    only: { type: "string" },
-  },
-});
-const send = process.send?.bind(process);
-const report = send ? (event: SyncEvent) => send(event) : printEvent;
-try {
-  if (values.only === "plan") await planOnly(values.out, report);
-  else await sync(values.out, report);
-} catch (error) {
-  if (!(error instanceof UserError)) throw error;
-  report({ type: "error", text: error.message });
-  process.exitCode = 1;
+if (import.meta.main) {
+  const { values } = parseArgs({
+    options: {
+      out: { type: "string", default: DATA_DIR },
+      only: { type: "string" },
+    },
+  });
+  const send = process.send?.bind(process);
+  const report = send ? (event: SyncEvent) => send(event) : printEvent;
+  try {
+    if (values.only === "plan") await planOnly(values.out, report);
+    else await sync(values.out, report);
+  } catch (error) {
+    if (!(error instanceof UserError)) throw error;
+    report({ type: "error", text: error.message });
+    process.exitCode = 1;
+  }
 }
