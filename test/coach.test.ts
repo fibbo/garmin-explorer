@@ -76,8 +76,8 @@ test("writes a plan and reports it", async () => {
   assert.equal(plan.basedOn.activityId, 3);
   assert.equal(plan.basedOn.healthDate, "2026-12-07");
   assert.deepEqual(
-    events.map((e) => e.type === "plan" && e.state),
-    ["updating", "updated"],
+    events.map((e) => (e.type === "plan" ? e.state : e.type)),
+    ["updating", "saved", "updated"],
   );
 });
 
@@ -86,8 +86,37 @@ test("does nothing when nothing changed", async () => {
   assert.equal(await step({ force: false, bin: PLAN }), "unchanged");
 });
 
-test("updates again when forced", async () => {
+test("reports unchanged when Claude keeps every session, and still saves its note", async () => {
   await step({ force: false, bin: PLAN });
+  const old = readPlan(dir)!;
+  writeFileSync(
+    join(dir, "plan.json"),
+    JSON.stringify({
+      ...old,
+      generated: "2026-12-07T06:00:00.000Z",
+      note: { title: "Old note", text: "Old text" },
+    }),
+  );
+  const events: SyncEvent[] = [];
+  assert.equal(await step({ force: true, bin: PLAN }, events), "unchanged");
+  assert.deepEqual(events.at(-1), {
+    type: "plan",
+    state: "unchanged",
+    text: "Steady base",
+  });
+  assert.ok(events.some((e) => e.type === "saved"));
+  const plan = readPlan(dir)!;
+  assert.equal(plan.note.title, "Steady base");
+  assert.notEqual(plan.generated, "2026-12-07T06:00:00.000Z");
+  assert.deepEqual(plan.changed, []);
+});
+
+test("reports updated when a session from today on is removed", async () => {
+  await step({ force: false, bin: PLAN });
+  const old = readPlan(dir)!;
+  const extra = { ...old.days[8].sessions[0], id: "gone" };
+  old.days[9].sessions.push(extra);
+  writeFileSync(join(dir, "plan.json"), JSON.stringify(old));
   assert.equal(await step({ force: true, bin: PLAN }), "updated");
 });
 

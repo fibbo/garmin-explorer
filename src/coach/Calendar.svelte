@@ -22,11 +22,17 @@
   const weekday = (day: string) =>
     WEEKDAYS[new Date(`${day}T00:00:00Z`).getUTCDay()];
 
-  function formatTotals(t: WeekTotals) {
-    const km = t.runKm % 1 ? t.runKm.toFixed(1) : String(t.runKm);
-    return `${km} km · ${Math.floor(t.minutes / 60)}:${pad2(t.minutes % 60)}`;
-  }
+  const formatKm = (km: number) => (km % 1 ? km.toFixed(1) : String(km));
+  const formatTime = (minutes: number) =>
+    `${Math.floor(minutes / 60)}:${pad2(minutes % 60)}`;
 </script>
+
+<!-- Distance and time on two lines, or on one line on phones -->
+{#snippet totals(t: WeekTotals, prefix = "")}
+  <span class="part">{prefix}{formatKm(t.runKm)} km</span><span class="sep"
+    >{" · "}</span
+  ><span class="part">{formatTime(t.minutes)} h</span>
+{/snippet}
 
 <div class="cal">
   <div class="row head">
@@ -68,6 +74,7 @@
           {#each day.sessions as s, i (s.id)}
             <button
               class="session"
+              title={s.title}
               onclick={() => (open = { session: s, date: day.date })}
             >
               <span class="t">
@@ -91,11 +98,11 @@
       {/each}
       <div class="tot num">
         <div title="Planned running distance and total time">
-          {week.planned.minutes ? formatTotals(week.planned) : "–"}
+          {#if week.planned.minutes}{@render totals(week.planned)}{:else}–{/if}
         </div>
         {#if week.actual}
           <div class="actual" title="Done: running distance and total time">
-            done {formatTotals(week.actual)}
+            {@render totals(week.actual, "done ")}
           </div>
         {/if}
       </div>
@@ -113,7 +120,7 @@
 
 <style>
   .cal {
-    --cols: 84px repeat(7, minmax(0, 1fr)) 132px;
+    --cols: 76px repeat(7, minmax(0, 1fr)) 84px;
     display: grid;
     gap: 4px;
   }
@@ -200,14 +207,22 @@
   .t {
     font-weight: 600;
     font-size: 12.5px;
+    line-height: 1.3;
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 4px;
     min-width: 0;
     max-width: 100%;
   }
   .title,
-  .s,
+  .s {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: break-word;
+  }
   .unplanned {
     white-space: nowrap;
     overflow: hidden;
@@ -215,6 +230,7 @@
   }
   .s {
     font-size: 11.5px;
+    line-height: 1.3;
     color: var(--text-2);
     max-width: 100%;
   }
@@ -224,6 +240,7 @@
   }
   .changed {
     flex: none;
+    margin-top: 5px;
     width: 6px;
     height: 6px;
     border-radius: 50%;
@@ -232,6 +249,7 @@
   .dot {
     width: 6px;
     height: 6px;
+    margin-top: 5px;
   }
   .unplanned {
     font-size: 11.5px;
@@ -257,6 +275,13 @@
   }
   .actual {
     color: var(--muted);
+    margin-top: 2px;
+  }
+  .part {
+    display: block;
+  }
+  .sep {
+    display: none;
   }
 
   @media (max-width: 760px) {
@@ -297,6 +322,18 @@
     .s,
     .wd {
       display: none;
+    }
+    .part,
+    .sep {
+      display: inline;
+    }
+    .title {
+      display: block;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    .actual {
+      margin-top: 0;
     }
     .t {
       font-size: 11px;

@@ -67,6 +67,31 @@ test("missing and negative values become null", () => {
   assert.equal(d.hrv, null);
 });
 
+test("zero placeholders become null where 0 can't be real", () => {
+  const d = healthDay(
+    "2026-12-06",
+    {
+      sleepingSeconds: 0,
+      restingHeartRate: 0,
+      lastSevenDaysAvgRestingHeartRate: 0,
+      averageSpo2: 0,
+      avgWakingRespirationValue: 0,
+      bodyBatteryAtWakeTime: 0,
+    },
+    { lastNightAvg: 0, weeklyAvg: 0 } as ApiHrv,
+    undefined,
+  );
+  assert.equal(d.sleep, null);
+  assert.equal(d.rhr, null);
+  assert.equal(d.rhr7, null);
+  assert.equal(d.spo2, null);
+  assert.equal(d.resp, null);
+  assert.equal(d.hrv, null);
+  assert.equal(d.hrvWeek, null);
+  // Body Battery can really be 0
+  assert.equal(d.bbWake, 0);
+});
+
 test("datesToFetch backfills a year, then continues from the newest day", () => {
   const all = datesToFetch([], "2026-12-08");
   assert.equal(all.length, 365);

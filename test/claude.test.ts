@@ -53,7 +53,10 @@ test("passes the prompt on stdin and isolates the run", async () => {
 test("not found", async () => {
   await assert.rejects(
     runClaude({ ...base, bin: null }),
-    (e) => e instanceof ClaudeError && /not found/.test(e.message),
+    (e) =>
+      e instanceof ClaudeError &&
+      /not found/.test(e.message) &&
+      !e.message.includes("`"),
   );
 });
 

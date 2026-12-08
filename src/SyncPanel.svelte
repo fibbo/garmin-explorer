@@ -18,6 +18,15 @@
       (sync.panel?.kind === "busy" && coach.planStatus.state === "updating"),
   );
 
+  const title = $derived.by(() => {
+    const kind = sync.panel?.kind ?? "busy";
+    if (!aboutPlan) return TITLES[kind];
+    // Claude kept every session
+    if (kind === "done" && sync.planResult === "unchanged")
+      return "Plan checked";
+    return PLAN_TITLES[kind];
+  });
+
   /** The text split into plain parts and web addresses */
   const parts = (text: string) =>
     text.split(/(https:\/\/[^\s]+)/).map((part, i) => ({
@@ -35,7 +44,7 @@
     hidden={!sync.panelOpen}
   >
     <div class="sync-head">
-      <b>{(aboutPlan ? PLAN_TITLES : TITLES)[sync.panel.kind]}</b><button
+      <b>{title}</b><button
         class="sync-close"
         aria-label="Close"
         onclick={hidePanel}

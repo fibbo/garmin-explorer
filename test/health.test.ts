@@ -195,6 +195,18 @@ test("sleep is shown as h:mm against the 28 day average", () => {
   assert.equal(sleep.trend, "good");
 });
 
+test("sleep of 0 is a night without data, not a night without sleep", () => {
+  const days = fourWeeks({ sleep: 7 * 3600 });
+  days[27].sleep = 0;
+  days[20].sleep = 0;
+  const sleep = tileOf(healthTiles(days, [], TODAY), "sleep");
+  assert.equal(sleep.value, "7:00");
+  assert.equal(sleep.note, "→ steady");
+  const series = healthSeries(days, [], TODAY, "8w");
+  assert.equal(series.sleepHours.at(-1), null);
+  assert.equal(series.sleepHours.at(-2), 7);
+});
+
 test("vo2max compares with the value 4 weeks ago", () => {
   const days = [
     hd("2026-11-05", { vo2Run: 52 }),

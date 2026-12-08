@@ -29,6 +29,14 @@ import {
   PlanError,
 } from "./plan-check.ts";
 
+/** Whether a session from today on is gone from the new days */
+function removedSessions(old: PlanFile, days: PlanFile["days"], today: Day) {
+  const ids = new Set(days.flatMap((d) => d.sessions.map((s) => s.id)));
+  return old.days.some(
+    (d) => d.date >= today && d.sessions.some((s) => !ids.has(s.id)),
+  );
+}
+
 /** Updates data/plan.json when it is out of date (or always with `force`). Failures are reported and keep the old plan. */
 async function updatePlan(
   out: string,
@@ -81,6 +89,7 @@ async function updatePlan(
       { today, activityIds: new Set(activities.map((a) => a.id)) },
     );
     const days = mergePastDays(plan, draft, today);
+    const changed = changedSessions(plan, days, today);
     writePlan(out, {
       version: PLAN_VERSION,
       generated: new Date().toISOString(),
@@ -88,10 +97,15 @@ async function updatePlan(
       note: draft.note,
       phases: draft.phases,
       days,
-      changed: changedSessions(plan, days, today),
+      changed,
     });
-    report({ type: "plan", state: "updated", text: draft.note.title });
-    return "updated";
+    report({ type: "saved" });
+    const state =
+      plan && !changed.length && !removedSessions(plan, days, today)
+        ? "unchanged"
+        : "updated";
+    report({ type: "plan", state, text: draft.note.title });
+    return state;
   } catch (error) {
     if (!(error instanceof ClaudeError || error instanceof PlanError))
       throw error;

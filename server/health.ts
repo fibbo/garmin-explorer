@@ -14,6 +14,12 @@ const positive = (v: unknown) => {
   return n !== null && n >= 0 ? n : null;
 };
 
+/** For values that can't be 0: Garmin stores 0 for "no data" there, e.g. sleep on nights without the watch. */
+const aboveZero = (v: unknown) => {
+  const n = num(v);
+  return n !== null && n > 0 ? n : null;
+};
+
 /** One day of health data from the daily summary, the HRV entry and the VO2 max of that day. */
 export function healthDay(
   date: Day,
@@ -24,17 +30,17 @@ export function healthDay(
   const s = summary ?? {};
   return {
     date,
-    rhr: num(s.restingHeartRate),
-    rhr7: num(s.lastSevenDaysAvgRestingHeartRate),
-    sleep: num(s.sleepingSeconds),
+    rhr: aboveZero(s.restingHeartRate),
+    rhr7: aboveZero(s.lastSevenDaysAvgRestingHeartRate),
+    sleep: aboveZero(s.sleepingSeconds),
     stress: positive(s.averageStressLevel),
     bbWake: num(s.bodyBatteryAtWakeTime),
     bbHigh: num(s.bodyBatteryHighestValue),
     bbLow: num(s.bodyBatteryLowestValue),
-    spo2: num(s.averageSpo2),
-    resp: num(s.avgWakingRespirationValue),
-    hrv: num(hrv?.lastNightAvg),
-    hrvWeek: num(hrv?.weeklyAvg),
+    spo2: aboveZero(s.averageSpo2),
+    resp: aboveZero(s.avgWakingRespirationValue),
+    hrv: aboveZero(hrv?.lastNightAvg),
+    hrvWeek: aboveZero(hrv?.weeklyAvg),
     hrvLow: num(hrv?.baseline?.balancedLow),
     hrvHigh: num(hrv?.baseline?.balancedUpper),
     hrvStatus: hrv?.status ?? null,
