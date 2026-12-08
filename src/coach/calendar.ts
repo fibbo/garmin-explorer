@@ -7,8 +7,10 @@ export interface CalendarDay {
   isToday: boolean;
   isPast: boolean;
   sessions: (PlanSession & { changed: boolean })[];
-  /** Activities that day that no session claims */
-  unplanned: Activity[];
+  /** Activities done that day that no session of that day claims */
+  extra: Activity[];
+  /** No sessions and no activities */
+  rest: boolean;
 }
 
 export interface WeekTotals {
@@ -34,13 +36,8 @@ export function buildCalendar(
   today: Day,
 ): CalendarWeek[] {
   const start = addDays(mondayOf(today), -7);
-  const claimed = new Set<number>();
   const sessionsByDay = new Map<Day, PlanSession[]>();
-  for (const day of plan?.days ?? []) {
-    sessionsByDay.set(day.date, day.sessions);
-    for (const s of day.sessions)
-      for (const id of s.activityIds) claimed.add(id);
-  }
+  for (const day of plan?.days ?? []) sessionsByDay.set(day.date, day.sessions);
   const changed = new Set(plan?.changed ?? []);
   const activitiesByDay = new Map<Day, Activity[]>();
   for (const a of activities) {
@@ -70,12 +67,16 @@ export function buildCalendar(
         actual.minutes += (a.activeTime ?? 0) / 60;
         if (a.sport === "run") actual.runKm += (a.distance ?? 0) / 1000;
       }
+      // A moved session claims an activity of another day, which still shows on its own day
+      const claimed = new Set(sessions.flatMap((s) => s.activityIds));
+      const extra = dayActivities.filter((a) => !claimed.has(a.id));
       days.push({
         date,
         isToday: date === today,
         isPast: date < today,
         sessions,
-        unplanned: dayActivities.filter((a) => !claimed.has(a.id)),
+        extra,
+        rest: !sessions.length && !dayActivities.length,
       });
     }
     return {

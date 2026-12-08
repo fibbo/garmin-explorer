@@ -78,7 +78,9 @@ test("no plan: unplanned activities still show", () => {
     [act(7, "run", Date.UTC(2026, 11, 6, 16, 40), 14000, 4740)],
     "2026-12-08",
   );
-  assert.equal(weeks[0].days[6].unplanned[0].id, 7);
+  assert.equal(weeks[0].days[6].extra[0].id, 7);
+  assert.equal(weeks[0].days[6].rest, false);
+  assert.equal(weeks[0].days[5].rest, true);
   assert.deepEqual(weeks[0].actual, { runKm: 14, minutes: 79 });
 });
 
@@ -88,13 +90,14 @@ test("a 23:30 run counts on its own day", () => {
     [act(8, "run", Date.UTC(2026, 11, 1, 23, 30), 5000, 1500)],
     "2026-12-08",
   );
-  assert.equal(weeks[0].days[1].unplanned.length, 1);
+  assert.equal(weeks[0].days[1].extra.length, 1);
 });
 
-test("claimed activities are not unplanned, changed sessions are marked, totals add up", () => {
+test("activities claimed by their own day are not listed again, changed sessions are marked, totals add up", () => {
   const weeks = buildCalendar(
     planWith(
       {
+        "2026-12-01": [session("d", { status: "done", activityIds: [10] })],
         "2026-12-02": [
           session("a", {
             status: "moved",
@@ -109,10 +112,20 @@ test("claimed activities are not unplanned, changed sessions are marked, totals 
       },
       ["b"],
     ),
-    [act(9, "run", Date.UTC(2026, 11, 3, 7, 0), 6000, 2100)],
+    [
+      act(9, "run", Date.UTC(2026, 11, 3, 7, 0), 6000, 2100),
+      act(10, "run", Date.UTC(2026, 11, 1, 7, 0), 5000, 1500),
+    ],
     "2026-12-08",
   );
-  assert.equal(weeks[0].days[3].unplanned.length, 0);
+  assert.equal(weeks[0].days[1].extra.length, 0);
+  // The moved session's activity shows on the day it was done, and counts once
+  assert.deepEqual(
+    weeks[0].days[3].extra.map((a) => a.id),
+    [9],
+  );
+  assert.equal(weeks[0].days[3].rest, false);
+  assert.deepEqual(weeks[0].actual, { runKm: 11, minutes: 60 });
   assert.equal(weeks[1].days[2].sessions[0].changed, true);
   assert.deepEqual(weeks[1].planned, { runKm: 8, minutes: 75 });
 });
