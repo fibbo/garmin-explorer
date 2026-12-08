@@ -8,6 +8,7 @@
 
   function openTab(tab: Tab) {
     if (tab === "overview") location.hash = "#/overview";
+    else if (tab === "coach") location.hash = "#/coach";
     else if (app.selectedId) goToActivity(app.selectedId);
     else location.hash = "#/";
   }
@@ -39,6 +40,12 @@
       role="tab"
       aria-selected={app.tab === "overview"}
       onclick={() => openTab("overview")}>Overview</button
+    >
+    <button
+      class="tab"
+      role="tab"
+      aria-selected={app.tab === "coach"}
+      onclick={() => openTab("coach")}>Coach</button
     >
   </div>
   <div class="spacer"></div>
@@ -177,6 +184,16 @@
       padding: 0 12px;
     }
     .brand span {
+      display: none;
+    }
+    .tabs {
+      gap: 2px;
+    }
+    .tab {
+      padding: 6px 10px;
+    }
+    /* Make room for the three tabs: the button shows only its icon */
+    #sync span {
       display: none;
     }
   }
