@@ -3,7 +3,7 @@
 A single-page browser for your Garmin Connect activities: list, filter and open every activity with its map, synced charts, laps and heart-rate zones, plus an overview of totals and records.
 The Coach tab adds a 4-week training plan that Claude keeps up to date, and a dashboard of your daily health values.
 
-It needs [Node.js](https://nodejs.org) 24 or newer.
+It needs [Node.js](https://nodejs.org) 24.2 or newer.
 
 ## Usage
 
@@ -30,7 +30,8 @@ The Coach tab shows your goals and notes, what changed in the plan, a calendar f
 The plan update runs [Claude Code](https://claude.com/claude-code) headless, so Claude Code must be installed and logged in on this computer.
 The server looks for `claude` on the `PATH`, then in `~/.local/bin`.
 Claude runs without tools in an empty temporary folder and only gets the data the server hands it.
-That data is your activities of the last 8 weeks, your weekly running of the last year, your health values of the last 4 weeks, your goals and notes, and the current plan: updating the plan sends it to Claude.
+That data is your activities of the last 8 weeks, your weekly running of the last year, your health values of the last 4 weeks and their averages over the last 8 weeks, your goals and notes, and the current plan: updating the plan sends it to Claude.
+The activities are sent with their names, which can contain place names.
 The server checks the plan Claude returns and keeps the old plan if it is not valid.
 `npm run coach` updates the plan in the terminal.
 
