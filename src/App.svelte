@@ -1,6 +1,8 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import ActivitiesView from "./ActivitiesView.svelte";
+  import Coach from "./coach/Coach.svelte";
+  import { loadCoachData } from "./coach/coach.svelte.ts";
   import { DataError, loadActivities, NO_DATA_HELP } from "./data";
   import { openRecording } from "./detail/recording.svelte";
   import Header from "./Header.svelte";
@@ -28,8 +30,10 @@
   /** Loads data/, again after a sync changed it */
   async function load() {
     const hadActivities = app.activities.length > 0;
+    const coachData = loadCoachData();
     try {
       app.setActivities(await loadActivities());
+      await coachData;
     } catch (error) {
       if (error instanceof DataError)
         problem = { title: error.title, html: error.message };
@@ -50,12 +54,16 @@
     if (!hadActivities) route();
   }
 
-  // Routes: #/ (list), #/a/<activityId> (activity), #/overview
+  // Routes: #/ (list), #/a/<activityId> (activity), #/overview, #/coach
   function route() {
     if (!loaded || problem) return;
     const hash = location.hash;
     if (hash.startsWith("#/overview")) {
       app.tab = "overview";
+      return;
+    }
+    if (hash.startsWith("#/coach")) {
+      app.tab = "coach";
       return;
     }
     app.tab = "activities";
@@ -120,5 +128,7 @@
   <ActivitiesView hidden={app.tab !== "activities"} />
   {#if app.tab === "overview"}
     <Overview />
+  {:else if app.tab === "coach"}
+    <Coach onChange={load} />
   {/if}
 {/if}

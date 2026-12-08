@@ -109,7 +109,7 @@ function xTickLabel(v: number, step: number, xAxis: XAxis) {
 }
 
 /** "#2a78d6" + 0.1 -> "#2a78d61a" */
-const withAlpha = (color: string, alpha: number) =>
+export const withAlpha = (color: string, alpha: number) =>
   /^#[0-9a-f]{6}$/i.test(color)
     ? color +
       Math.round(alpha * 255)

@@ -1,6 +1,7 @@
 # Garmin Explorer
 
 A single-page browser for your Garmin Connect activities: list, filter and open every activity with its map, synced charts, laps and heart-rate zones, plus an overview of totals and records.
+The Coach tab adds a 4-week training plan that Claude keeps up to date, and a dashboard of your daily health values.
 
 It needs [Node.js](https://nodejs.org) 24 or newer.
 
@@ -12,6 +13,26 @@ It needs [Node.js](https://nodejs.org) 24 or newer.
    Everything else works offline.
 2. Click **Sync** to download your activities from Garmin Connect, see [Sync](#sync).
    Or import a Garmin data export, see [Import an export](#import-an-export).
+3. Open the **Coach** tab for your training plan and health, see [Coach](#coach).
+
+## Coach
+
+The Coach tab shows your goals and notes, what changed in the plan, a calendar from last week to three weeks ahead, the season outline, and your health: resting heart rate, HRV, sleep, Body Battery, VO2 max and training load, with charts of the last 8 weeks, 3 months or a year.
+
+- Click **Edit** to write your goals and notes for the coach, such as a race, a target time, or days you can't train.
+- Click **Update plan** to have Claude update the plan now.
+  A sync also updates it, after it saved the activities and health, when there is something new: activities, health data, changed notes, or a new day.
+- Click a session in the calendar for its details.
+  On past days, it links to the activity you did.
+  Last week's sessions are marked as done (✓), missed (✗) or moved to another day.
+  A dot marks the sessions that changed in the last update.
+
+The plan update runs [Claude Code](https://claude.com/claude-code) headless, so Claude Code must be installed and logged in on this computer.
+The server looks for `claude` on the `PATH`, then in `~/.local/bin`.
+Claude runs without tools in an empty temporary folder and only gets the data the server hands it.
+That data is your activities of the last 8 weeks, your weekly running of the last year, your health values of the last 4 weeks, your goals and notes, and the current plan: updating the plan sends it to Claude.
+The server checks the plan Claude returns and keeps the old plan if it is not valid.
+`npm run coach` updates the plan in the terminal.
 
 ## Sync
 
@@ -52,6 +73,7 @@ npm run build   # type-check and build
 npm run watch   # rebuild the app on every change (no type-check, use `npm run check` for that)
 npm run serve   # serve on http://localhost:8000, `-- --port 8001 --open` to change the port and open the browser
 npm run format  # format with Prettier
+npm test        # run the tests in test/
 ```
 
 `serve.command` also installs the packages and rebuilds before it serves the page.
@@ -65,7 +87,7 @@ npm run format  # format with Prettier
   - `app.css` - theme colors and the styles shared by several components.
     Each component has its own styles.
   - `state.svelte.ts` - the activities, the filters, the open activity and the overview settings
-  - `data-format.ts` - the format of `data/index.json` and of the sync progress, shared with `server/`
+  - `data-format.ts` - the format of the files in `data/` and of the sync progress, shared with `server/`
   - `types.ts` - the activity and track types the app works with
   - `data.ts` - reads `data/` and maps its short keys to the readable names in `types.ts`
   - `fit.ts` - decodes a `.fit` file into a track with Garmin's FIT SDK.
@@ -75,21 +97,33 @@ npm run format  # format with Prettier
   - `ActivitiesView.svelte`, `Sidebar.svelte` - the activities page: filters and list on the left, the open activity on the right
   - `sports.ts`, `SportBadge.svelte` - sport groups, icons and per-sport rules (pace or speed, cadence per leg)
   - `format.ts` - number, duration, distance, pace and date formatting
+  - `days.ts` - local calendar dates as `YYYY-MM-DD`, shared with `server/`
   - `storage.ts` - remembers settings in `localStorage`
   - `dom.ts` - reads the theme colors for the charts and the map
   - `detail/` - activity page: summary, laps, HR zones, and the recording.
     `recording.svelte.ts` keeps the map (`TrackMap.svelte`) and the charts (`Chart.svelte`) in sync.
   - `overview/` - overview page: totals, bar chart, records
+  - `coach/` - Coach tab: goals and notes, what changed, the calendar (`calendar.ts`), the phases, and health tiles and charts (`health.ts`).
+    `coach.svelte.ts` loads the coach files from `data/` and saves the notes.
 - `server/`
   - `serve.ts` - serves `dist/` and `data/` on 127.0.0.1 and runs the sync when the page asks
-  - `sync.ts` - Garmin Connect Personal API → `data/`
+  - `sync.ts` - Garmin Connect Personal API → `data/`, then the plan update
+  - `health.ts` - daily health values from the Personal API → `data/health.json`
+  - `coach.ts` - asks Claude Code for an updated plan → `data/plan.json`
+  - `coach-prompt.ts` - the coach's instructions and the data sent to Claude
+  - `plan-check.ts` - checks the plan Claude returns, keeps past days safe and works out what changed
+  - `claude.ts` - runs Claude Code headless with no tools
   - `import.ts` - Garmin data export → `data/`
   - `garmin-api.ts` - Personal API client
   - `fit-scan.ts` - reads start times, sessions and VO2 max from a `.fit` file
   - `data-dir.ts` - reads and writes `data/`
 - `data/index.json` - all activity summaries, with a format version
+- `data/health.json` - one entry of health values per day
+- `data/coach.json` - your goals and notes for the coach
+- `data/plan.json` - the training plan, with Claude's note on what changed and the season phases
 - `data/fit/<activityId>.fit` - the original recording of each activity, decoded in the browser at full resolution when the activity is opened.
   The activities of a multisport race (e.g. a triathlon) share one file, and each shows its own session of it.
+- `test/` - tests for the server and the app logic, run with `node --test`
 - The map uses [Leaflet](https://leafletjs.com) (BSD-2-Clause), the charts [uPlot](https://github.com/leeoniya/uPlot) (MIT), and zips are read with [fflate](https://github.com/101arrowz/fflate) (MIT)
 - `.fit` files are decoded with Garmin's [FIT JavaScript SDK](https://www.npmjs.com/package/@garmin/fitsdk) (`@garmin/fitsdk`), under Garmin's FIT Protocol License, not an open-source license
 

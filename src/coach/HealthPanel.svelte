@@ -1,0 +1,129 @@
+<!-- Health: today's values against the last weeks, and charts of the trends. -->
+<script lang="ts">
+  import type { Day } from "../days";
+  import { pad2 } from "../format";
+  import { app } from "../state.svelte";
+  import { load, save } from "../storage";
+  import { coach } from "./coach.svelte.ts";
+  import { healthSeries, healthTiles, type Range } from "./health";
+  import HealthChart from "./HealthChart.svelte";
+
+  let { today }: { today: Day } = $props();
+
+  const RANGES: [Range, string][] = [
+    ["8w", "8 weeks"],
+    ["3m", "3 months"],
+    ["1y", "1 year"],
+  ];
+
+  let range = $state<Range>(load("healthRange", "8w"));
+  $effect(() => save("healthRange", range));
+
+  const tiles = $derived(healthTiles(coach.health, app.activities, today));
+  const series = $derived(
+    healthSeries(coach.health, app.activities, today, range),
+  );
+
+  function hours(h: number) {
+    const minutes = Math.round(h * 60);
+    return `${Math.floor(minutes / 60)}:${pad2(minutes % 60)} h`;
+  }
+</script>
+
+<div class="card">
+  <div class="card-h">
+    <h2>Health</h2>
+    <div class="seg" aria-label="Chart range">
+      {#each RANGES as [key, label] (key)}<button
+          aria-pressed={key === range}
+          onclick={() => (range = key)}>{label}</button
+        >{/each}
+    </div>
+  </div>
+  {#if !coach.health.length}
+    <p class="empty-note">
+      No health data yet. Click Sync to download it from Garmin Connect.
+    </p>
+  {/if}
+  <div class="tiles">
+    {#each tiles as tile (tile.key)}
+      <div class="tile">
+        <div class="l">{tile.label}</div>
+        <div class="v num">
+          {tile.value}{#if tile.unit}<small>{tile.unit}</small>{/if}
+        </div>
+        {#if tile.note}<div class="c {tile.trend}">{tile.note}</div>{/if}
+      </div>
+    {/each}
+  </div>
+  <div class="card-b charts">
+    <HealthChart
+      name="Resting HR"
+      dates={series.dates}
+      values={series.rhr}
+      colorVar="--s8"
+      format={(v) => `${Math.round(v)} bpm`}
+    />
+    <HealthChart
+      name="HRV"
+      dates={series.dates}
+      values={series.hrv}
+      band={{ low: series.hrvLow, high: series.hrvHigh }}
+      colorVar="--s7"
+      format={(v) => `${Math.round(v)} ms`}
+    />
+    <HealthChart
+      name="Sleep"
+      dates={series.dates}
+      values={series.sleepHours}
+      colorVar="--s1"
+      format={hours}
+    />
+    <HealthChart
+      name="Training load"
+      dates={series.dates}
+      values={series.load}
+      colorVar="--s2"
+      format={(v) => String(Math.round(v))}
+      bars
+    />
+  </div>
+</div>
+
+<style>
+  .seg {
+    margin-left: auto;
+  }
+  .empty-note {
+    margin: 8px 16px 0;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .c {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .c.good {
+    color: var(--s3);
+  }
+  .c.bad {
+    color: var(--s8);
+  }
+  .charts {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    border-top: 1px solid var(--border);
+    padding-top: 16px;
+  }
+  @media (max-width: 1000px) {
+    .charts {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 600px) {
+    .charts {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

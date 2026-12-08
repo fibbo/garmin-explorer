@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { coach } from "./coach/coach.svelte.ts";
   import { hidePanel, type PanelKind, sync } from "./sync.svelte";
 
   const TITLES: Record<PanelKind, string> = {
@@ -6,6 +7,16 @@
     done: "Sync finished",
     error: "Sync failed",
   };
+  const PLAN_TITLES: Record<PanelKind, string> = {
+    busy: "Updating plan",
+    done: "Plan updated",
+    error: "Plan not updated",
+  };
+  /** A full sync is busy with the plan at its end */
+  const aboutPlan = $derived(
+    sync.planOnly ||
+      (sync.panel?.kind === "busy" && coach.planStatus.state === "updating"),
+  );
 
   /** The text split into plain parts and web addresses */
   const parts = (text: string) =>
@@ -24,7 +35,7 @@
     hidden={!sync.panelOpen}
   >
     <div class="sync-head">
-      <b>{TITLES[sync.panel.kind]}</b><button
+      <b>{(aboutPlan ? PLAN_TITLES : TITLES)[sync.panel.kind]}</b><button
         class="sync-close"
         aria-label="Close"
         onclick={hidePanel}

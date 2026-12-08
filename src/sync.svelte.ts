@@ -1,4 +1,5 @@
 // Has the server sync with Garmin Connect, and keeps the progress for the sync panel.
+import { coach } from "./coach/coach.svelte.ts";
 import type { SyncEvent } from "./data-format";
 
 const HIDE_AFTER_MS = 5000;
@@ -9,6 +10,8 @@ export const sync = $state({
   /** The page is served by server/serve.ts, which can sync */
   available: false,
   running: false,
+  /** The run only updates the plan */
+  planOnly: false,
   /** The panel can be closed while the sync goes on */
   panelOpen: false,
   panel: null as {
@@ -50,6 +53,17 @@ function showEvent(event: SyncEvent) {
   else if (event.type === "status") showPanel("busy", event.text);
   else if (event.type === "done" || event.type === "error")
     showPanel(event.type, event.text);
+  else if (event.type === "plan") {
+    coach.planStatus =
+      event.state === "updating" || event.state === "failed"
+        ? { state: event.state, text: event.text }
+        : { state: null, text: "" };
+    if (event.state === "updating")
+      showPanel(
+        "busy",
+        "Claude Code is working on it. This can take a few minutes.",
+      );
+  }
 }
 
 /** The JSON lines of a streamed response, as they arrive */
@@ -70,33 +84,43 @@ async function* readEvents(body: ReadableStream<Uint8Array>) {
   }
 }
 
-/** Starts a sync, or follows the one that is running. `onChange` runs after it changed data/. */
-export async function startSync(onChange: () => void) {
+/**
+ * Starts a sync, or only the plan update, or follows the run that is going.
+ * `onChange` runs when the run changed data/.
+ */
+export async function startSync(onChange: () => void, only?: "plan") {
   closedWhileBusy = false;
   if (sync.running) {
     sync.panelOpen = true;
     return;
   }
   sync.running = true;
+  sync.planOnly = only === "plan";
   showPanel("busy", "Starting");
   let last: SyncEvent | null = null;
   try {
-    const response = await fetch("api/sync", { method: "POST" });
+    const response = await fetch(only ? `api/sync?only=${only}` : "api/sync", {
+      method: "POST",
+    });
     if (!response.ok || !response.body)
       throw new Error(`HTTP ${response.status}`);
     for await (const event of readEvents(response.body)) {
+      // The run may be one that was going already
+      if (!last) sync.planOnly = event.type === "plan";
       last = event;
       showEvent(event);
+      if (event.type === "saved") onChange();
     }
     if (last?.type !== "done" && last?.type !== "error")
       throw new Error("The response ended early");
   } catch (error) {
     console.error("Sync:", error);
     last = null;
-    showPanel(
-      "error",
-      "Lost the connection to the Garmin Explorer server. Is it still running?",
-    );
+    const text =
+      "Lost the connection to the Garmin Explorer server. Is it still running?";
+    showPanel("error", text);
+    if (coach.planStatus.state === "updating")
+      coach.planStatus = { state: "failed", text };
   } finally {
     sync.running = false;
   }
