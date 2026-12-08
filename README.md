@@ -104,7 +104,7 @@ npm test        # run the tests in test/
     `recording.svelte.ts` keeps the map (`TrackMap.svelte`) and the charts (`Chart.svelte`) in sync.
   - `overview/` - overview page: totals, bar chart, records
   - `coach/` - Coach tab: goals and notes, what changed, the calendar (`calendar.ts`), the phases, and health tiles and charts (`health.ts`).
-    `coach.svelte.ts` loads the coach files from `data/` and saves the notes.
+    `coach-data.svelte.ts` loads the coach files from `data/` and saves the notes.
 - `server/`
   - `serve.ts` - serves `dist/` and `data/` on 127.0.0.1 and runs the sync when the page asks
   - `sync.ts` - Garmin Connect Personal API → `data/`, then the plan update

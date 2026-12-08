@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { coach } from "./coach/coach.svelte.ts";
+  import { coach } from "./coach/coach-data.svelte";
   import { hidePanel, type PanelKind, sync } from "./sync.svelte";
 
   const TITLES: Record<PanelKind, string> = {

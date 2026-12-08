@@ -1,5 +1,5 @@
 // Has the server sync with Garmin Connect, and keeps the progress for the sync panel.
-import { coach } from "./coach/coach.svelte.ts";
+import { coach } from "./coach/coach-data.svelte";
 import type { SyncEvent } from "./data-format";
 
 const HIDE_AFTER_MS = 5000;

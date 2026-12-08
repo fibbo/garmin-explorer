@@ -4,7 +4,7 @@
   import { pad2 } from "../format";
   import { app } from "../state.svelte";
   import { load, save } from "../storage";
-  import { coach } from "./coach.svelte.ts";
+  import { coach } from "./coach-data.svelte";
   import { healthSeries, healthTiles, type Range } from "./health";
   import HealthChart from "./HealthChart.svelte";
 

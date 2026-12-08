@@ -2,7 +2,7 @@
 <script lang="ts">
   import { tick } from "svelte";
   import { sync } from "../sync.svelte";
-  import { coach, saveNotes, updatePlan } from "./coach.svelte.ts";
+  import { coach, saveNotes, updatePlan } from "./coach-data.svelte";
 
   let { onChange }: { onChange: () => void } = $props();
 
