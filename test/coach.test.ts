@@ -12,6 +12,7 @@ import { afterEach, before, beforeEach, test } from "node:test";
 import {
   DATA_VERSION,
   HEALTH_VERSION,
+  PLAN_VERSION,
   type HealthDay,
   type Summary,
   type SyncEvent,
@@ -102,4 +103,26 @@ test("keeps the old plan when Claude fails", async () => {
 test("keeps the old plan when the draft is invalid", async () => {
   assert.equal(await step({ force: true, bin: OK }), "failed");
   assert.equal(readPlan(dir), null);
+});
+
+test("reports a failed step when the plan cannot be written", async (t) => {
+  t.mock.method(console, "error", () => {});
+  chmodSync(dir, 0o555);
+  const events: SyncEvent[] = [];
+  try {
+    assert.equal(await step({ force: true, bin: PLAN }, events), "failed");
+  } finally {
+    chmodSync(dir, 0o755);
+  }
+  const last = events.at(-1);
+  assert.equal(last?.type === "plan" && last.state, "failed");
+});
+
+test("reports a failed step when plan.json has a bad shape", async (t) => {
+  t.mock.method(console, "error", () => {});
+  writeFileSync(
+    join(dir, "plan.json"),
+    JSON.stringify({ version: PLAN_VERSION }),
+  );
+  assert.equal(await step({ force: false, bin: PLAN }), "failed");
 });

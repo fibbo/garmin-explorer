@@ -30,7 +30,7 @@ import {
 } from "./plan-check.ts";
 
 /** Updates data/plan.json when it is out of date (or always with `force`). Failures are reported and keep the old plan. */
-export async function runPlanStep(
+async function updatePlan(
   out: string,
   report: (e: SyncEvent) => void,
   o: {
@@ -96,6 +96,25 @@ export async function runPlanStep(
     if (!(error instanceof ClaudeError || error instanceof PlanError))
       throw error;
     report({ type: "plan", state: "failed", text: error.message });
+    return "failed";
+  }
+}
+
+/** Never throws: any other error is logged and reported as a failed step, so it cannot break a sync. */
+export async function runPlanStep(
+  out: string,
+  report: (e: SyncEvent) => void,
+  o: Parameters<typeof updatePlan>[2],
+): ReturnType<typeof updatePlan> {
+  try {
+    return await updatePlan(out, report, o);
+  } catch (error) {
+    console.error(error);
+    report({
+      type: "plan",
+      state: "failed",
+      text: error instanceof Error ? error.message : String(error),
+    });
     return "failed";
   }
 }
