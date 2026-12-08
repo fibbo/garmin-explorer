@@ -4,6 +4,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  rmSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -76,11 +77,15 @@ test("timeout", async () => {
 
 test("findClaude falls back to ~/.local/bin", () => {
   const home = mkdtempSync(join(tmpdir(), "home-"));
-  mkdirSync(join(home, ".local/bin"), { recursive: true });
-  writeFileSync(join(home, ".local/bin/claude"), "", { mode: 0o755 });
-  assert.equal(
-    findClaude({ PATH: "/nonexistent" }, home),
-    join(home, ".local/bin/claude"),
-  );
-  assert.equal(findClaude({ PATH: "/nonexistent" }, "/nonexistent"), null);
+  try {
+    mkdirSync(join(home, ".local/bin"), { recursive: true });
+    writeFileSync(join(home, ".local/bin/claude"), "", { mode: 0o755 });
+    assert.equal(
+      findClaude({ PATH: "/nonexistent" }, home),
+      join(home, ".local/bin/claude"),
+    );
+    assert.equal(findClaude({ PATH: "/nonexistent" }, "/nonexistent"), null);
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
 });

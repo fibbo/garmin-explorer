@@ -234,3 +234,18 @@ test("load ratio zones", () => {
   assert.equal(high.note, "ratio 2.00 · high");
   assert.equal(high.trend, "bad");
 });
+
+test("the load zone follows the printed ratio", () => {
+  const justAbove = tileOf(
+    healthTiles([], [load(TODAY, 163), load("2026-11-28", 337)], TODAY),
+    "load",
+  );
+  assert.equal(justAbove.note, "ratio 1.30 · in range");
+  assert.equal(justAbove.trend, "good");
+  const justBelow = tileOf(
+    healthTiles([], [load(TODAY, 199), load("2026-11-28", 801)], TODAY),
+    "load",
+  );
+  assert.equal(justBelow.note, "ratio 0.80 · in range");
+  assert.equal(justBelow.trend, "good");
+});

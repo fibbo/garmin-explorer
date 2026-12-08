@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { test } from "node:test";
+import { after, test } from "node:test";
 import { readHealth, writeHealth } from "../server/data-dir.ts";
 import type { ApiHrv, ApiVo2 } from "../server/garmin-api.ts";
 import { datesToFetch, healthDay, syncHealth } from "../server/health.ts";
@@ -117,7 +117,15 @@ const fakeApi = (
   vo2maxDays: async () => vo2,
 });
 
-const tempDir = () => mkdtempSync(join(tmpdir(), "health-sync-"));
+const dirs: string[] = [];
+const tempDir = () => {
+  const dir = mkdtempSync(join(tmpdir(), "health-sync-"));
+  dirs.push(dir);
+  return dir;
+};
+after(() => {
+  for (const dir of dirs) rmSync(dir, { recursive: true, force: true });
+});
 
 test("syncHealth fetches the newest stored day again and merges by date", async () => {
   const out = tempDir();

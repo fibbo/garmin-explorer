@@ -26,7 +26,7 @@
 
 {#if segments.length}
   <div class="phases" aria-hidden="true">
-    {#each segments as p (p.start)}
+    {#each segments as p, i (i)}
       <div
         class="phase"
         style:flex-grow={p.days}
@@ -35,7 +35,7 @@
     {/each}
   </div>
   <ul class="legend">
-    {#each segments as p (p.start)}
+    {#each segments as p, i (i)}
       <li title={p.focus}>
         <i class="dot" style:background={p.color}></i><b>{p.name}</b>
         <span>to {p.until}</span>

@@ -213,7 +213,8 @@ function loadTile(activities: Activity[], today: Day): Tile {
   const unit = `/ ${Math.round(chronicWeekly)}`;
   const label = "Load 7 d / 28 d avg";
   if (chronicWeekly === 0) return tile("load", label, value, unit);
-  const ratio = acute / chronicWeekly;
+  // The zone follows the ratio as it is shown
+  const ratio = Math.round((acute / chronicWeekly) * 100) / 100;
   const zone = ratio < 0.8 ? "low" : ratio > 1.3 ? "high" : "in range";
   return tile(
     "load",

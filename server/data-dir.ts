@@ -1,4 +1,4 @@
-// Reads and writes data/: index.json with the activity summaries and the .fit file of each activity.
+// Reads and writes data/: index.json with the activity summaries, the .fit file of each activity, and health.json, coach.json and plan.json of the Coach tab.
 import {
   existsSync,
   mkdirSync,

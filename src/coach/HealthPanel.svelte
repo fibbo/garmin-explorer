@@ -33,7 +33,7 @@
 <div class="card">
   <div class="card-h">
     <h2>Health</h2>
-    <div class="seg" aria-label="Chart range">
+    <div class="seg" role="group" aria-label="Chart range">
       {#each RANGES as [key, label] (key)}<button
           aria-pressed={key === range}
           onclick={() => (range = key)}>{label}</button
