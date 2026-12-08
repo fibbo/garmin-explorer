@@ -115,6 +115,13 @@ test("PLAN_SCHEMA is strict JSON Schema", () => {
   walk(PLAN_SCHEMA);
 });
 
+test("PLAN_SCHEMA describes the intensity as a zone or a pace", () => {
+  const session = (PLAN_SCHEMA as any).properties.days.items.properties.sessions
+    .items;
+  assert.match(session.properties.intensity.description, /Z1 to Z5/);
+  assert.match(session.properties.intensity.description, /RPE 6\/10/);
+});
+
 test("checkDraft accepts a valid draft and returns a clean copy", () => {
   const withExtra = structuredClone(valid) as any;
   withExtra.extra = 1;

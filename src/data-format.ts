@@ -131,7 +131,7 @@ export interface PlanSession {
   short: string;
   minutes: number;
   km: number | null;
-  /** e.g. "Z2" or "4:15/km" */
+  /** e.g. "Z2", "4:50-5:00/km" or "Z4, 4:10-4:15/km" */
   intensity: string;
   warmup: string;
   main: string;
