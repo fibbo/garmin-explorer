@@ -148,35 +148,60 @@ const MAX_NOTES = 10_000;
 /** Enough for 10000 characters of any script, plus the JSON around them */
 const MAX_BODY = MAX_NOTES * 4 + 1000;
 
-async function readBody(req: IncomingMessage): Promise<string | null> {
-  const chunks: Buffer[] = [];
-  let size = 0;
-  for await (const chunk of req as AsyncIterable<Buffer>) {
-    size += chunk.length;
-    if (size <= MAX_BODY) chunks.push(chunk);
-  }
-  return size > MAX_BODY ? null : Buffer.concat(chunks).toString("utf8");
+/** The body as text, or null when it is over the cap. Stops reading at the cap. */
+function readBody(req: IncomingMessage): Promise<string | null> {
+  return new Promise((resolve, reject) => {
+    if (Number(req.headers["content-length"]) > MAX_BODY) return resolve(null);
+    const chunks: Buffer[] = [];
+    let size = 0;
+    req.on("data", (chunk: Buffer) => {
+      size += chunk.length;
+      if (size > MAX_BODY) {
+        req.removeAllListeners("data");
+        resolve(null);
+      } else chunks.push(chunk);
+    });
+    req.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
+    req.on("error", reject);
+    req.on("aborted", () => reject(new Error("The request was aborted")));
+  });
 }
 
 async function saveCoach(req: IncomingMessage, res: ServerResponse) {
-  const body = await readBody(req);
-  if (body === null) return send(res, 400, "The request is too large");
-  let notes: unknown;
   try {
-    notes = (JSON.parse(body) as { notes?: unknown } | null)?.notes;
-  } catch {
-    return send(res, 400, "The body must be JSON");
+    const body = await readBody(req);
+    if (body === null) {
+      res.writeHead(400, {
+        "Content-Type": "text/plain; charset=utf-8",
+        Connection: "close",
+      });
+      return res.end("The request is too large", () => req.destroy());
+    }
+    let notes: unknown;
+    try {
+      notes = (JSON.parse(body) as { notes?: unknown } | null)?.notes;
+    } catch {
+      return send(res, 400, "The body must be JSON");
+    }
+    if (typeof notes !== "string")
+      return send(res, 400, 'The body must be {"notes": text}');
+    if (notes.length > MAX_NOTES)
+      return send(
+        res,
+        400,
+        `The notes can have at most ${MAX_NOTES} characters`,
+      );
+    const coach = writeCoach(DATA_DIR, notes);
+    res.writeHead(200, {
+      "Content-Type": "application/json",
+      "Cache-Control": "no-store",
+    });
+    res.end(JSON.stringify(coach));
+  } catch (error) {
+    console.error(error);
+    if (!res.headersSent) send(res, 500, "The notes could not be saved");
+    else res.end();
   }
-  if (typeof notes !== "string")
-    return send(res, 400, 'The body must be {"notes": text}');
-  if (notes.length > MAX_NOTES)
-    return send(res, 400, `The notes can have at most ${MAX_NOTES} characters`);
-  const coach = writeCoach(DATA_DIR, notes);
-  res.writeHead(200, {
-    "Content-Type": "application/json",
-    "Cache-Control": "no-store",
-  });
-  res.end(JSON.stringify(coach));
 }
 
 const server = createServer((req, res) => {
