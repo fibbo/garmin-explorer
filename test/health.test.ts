@@ -145,13 +145,34 @@ test("healthSeries keeps gaps as null and covers the range", () => {
   assert.equal(s.rhr[s.dates.indexOf("2026-12-02")], null);
 });
 
-test("latest looks back from an empty today and small changes are steady", () => {
+test("latest looks back from an empty today", () => {
   const days = fourWeeks({ rhr: 49 });
-  days[26] = hd("2026-12-07", { rhr: 49 });
+  days[27] = hd(TODAY);
+  days[26] = hd("2026-12-07", { rhr: 46 });
   const rhr = tileOf(healthTiles(days, [], TODAY), "rhr");
-  assert.equal(rhr.value, "49");
-  assert.equal(rhr.note, "→ steady");
-  assert.equal(rhr.trend, "flat");
+  assert.equal(rhr.value, "46");
+  assert.equal(rhr.note, "↓ 3 vs 4 wk avg");
+});
+
+test("a value older than 3 days is not latest", () => {
+  const days = [hd("2026-12-05", { rhr: 46 }), hd(TODAY)];
+  assert.equal(tileOf(healthTiles(days, [], TODAY), "rhr").value, "–");
+});
+
+test("steady is decided on the raw difference", () => {
+  const note = (older: number, latest: number) =>
+    tileOf(
+      healthTiles(
+        [hd("2026-12-01", { bbWake: older }), hd(TODAY, { bbWake: latest })],
+        [],
+        TODAY,
+      ),
+      "bbWake",
+    ).note;
+  assert.equal(note(50, 51.4), "→ steady");
+  assert.equal(note(51.4, 50), "→ steady");
+  assert.equal(note(50, 52.8), "↑ 1 vs 4 wk avg");
+  assert.equal(note(52.8, 50), "↓ 1 vs 4 wk avg");
 });
 
 test("hrv with another status than balanced is bad", () => {
