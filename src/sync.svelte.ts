@@ -12,6 +12,8 @@ export const sync = $state({
   running: false,
   /** The run only updates the plan */
   planOnly: false,
+  /** How the plan step of the run ended, null until it did */
+  planResult: null as "updated" | "unchanged" | "failed" | null,
   /** The panel can be closed while the sync goes on */
   panelOpen: false,
   panel: null as {
@@ -58,6 +60,7 @@ function showEvent(event: SyncEvent) {
       event.state === "updating" || event.state === "failed"
         ? { state: event.state, text: event.text }
         : { state: null, text: "" };
+    sync.planResult = event.state === "updating" ? null : event.state;
     if (event.state === "updating")
       showPanel(
         "busy",
@@ -96,6 +99,7 @@ export async function startSync(onChange: () => void, only?: "plan") {
   }
   sync.running = true;
   sync.planOnly = only === "plan";
+  sync.planResult = null;
   showPanel("busy", "Starting");
   let last: SyncEvent | null = null;
   try {

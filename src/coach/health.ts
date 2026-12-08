@@ -225,8 +225,14 @@ function loadTile(activities: Activity[], today: Day): Tile {
   );
 }
 
+/** Older files store 0 seconds of sleep for nights without data */
 function indexByDate(days: HealthDay[]): Map<Day, HealthDay> {
-  return new Map(days.map((d) => [d.date, d]));
+  return new Map(
+    days.map((d) => [
+      d.date,
+      d.sleep != null && d.sleep <= 0 ? { ...d, sleep: null } : d,
+    ]),
+  );
 }
 
 export function healthTiles(

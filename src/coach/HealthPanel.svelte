@@ -99,6 +99,16 @@
     font-size: 13px;
     color: var(--muted);
   }
+  .tiles {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .tile {
+    border-right: 1px solid var(--border);
+    border-bottom: 0;
+  }
+  .tile:nth-child(6n) {
+    border-right: 0;
+  }
   .c {
     font-size: 12px;
     color: var(--muted);
@@ -116,6 +126,20 @@
     border-top: 1px solid var(--border);
     padding-top: 16px;
   }
+  @media (max-width: 1100px) {
+    .tiles {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .tile {
+      border-bottom: 1px solid var(--border);
+    }
+    .tile:nth-child(3n) {
+      border-right: 0;
+    }
+    .tile:nth-child(n + 4) {
+      border-bottom: 0;
+    }
+  }
   @media (max-width: 1000px) {
     .charts {
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -124,6 +148,21 @@
   @media (max-width: 600px) {
     .charts {
       grid-template-columns: minmax(0, 1fr);
+    }
+    .tiles {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .tile:nth-child(3n) {
+      border-right: 1px solid var(--border);
+    }
+    .tile:nth-child(2n) {
+      border-right: 0;
+    }
+    .tile:nth-child(n + 4) {
+      border-bottom: 1px solid var(--border);
+    }
+    .tile:nth-child(n + 5) {
+      border-bottom: 0;
     }
   }
 </style>
