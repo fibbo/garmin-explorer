@@ -96,79 +96,137 @@ function list(value: unknown, what: string): unknown[] {
   return value;
 }
 
-function text(o: Record<string, unknown>, key: string, what: string): string {
-  const value = o[key];
+type Fields = Record<string, unknown>;
+
+function text(fields: Fields, key: string, what: string): string {
+  const value = fields[key];
   if (typeof value !== "string") fail(`${what}: ${key} is not text`);
   return value;
 }
 
-function dayField(o: Record<string, unknown>, key: string, what: string): Day {
-  const value = o[key];
+function dayField(fields: Fields, key: string, what: string): Day {
+  const value = fields[key];
   if (!isDay(value))
     fail(`${what}: ${key} is not a valid date (YYYY-MM-DD): ${String(value)}`);
   return value;
 }
 
+const inRange = (value: unknown, max: number): value is number =>
+  typeof value === "number" && value >= 0 && value <= max;
+
+interface DraftContext {
+  today: Day;
+  activityIds: Set<number>;
+}
+
+/** What checking a draft needs while it goes through the days */
+interface CheckState extends DraftContext {
+  window: { start: Day; end: Day };
+  seenDates: Set<Day>;
+  seenIds: Set<string>;
+}
+
+/** `date`, or a PlanError naming `subject` when it is outside the plan window */
+function inWindow(date: Day, { window }: CheckState, subject: string) {
+  if (date < window.start || date > window.end)
+    fail(
+      `${subject} ${date} is outside the plan window ${window.start} to ${window.end}`,
+    );
+  return date;
+}
+
+function checkNote(value: unknown) {
+  const fields = record(value, "The plan note");
+  const note = {
+    title: text(fields, "title", "The plan note"),
+    text: text(fields, "text", "The plan note"),
+  };
+  if (note.text.trim() === "") fail("The plan note has no text");
+  return note;
+}
+
+function checkPhase(value: unknown): PlanPhase {
+  const fields = record(value, "A phase");
+  const name = text(fields, "name", "A phase");
+  const what = `Phase ${name}`;
+  const phase = {
+    name,
+    start: dayField(fields, "start", what),
+    end: dayField(fields, "end", what),
+    focus: text(fields, "focus", what),
+  };
+  if (phase.end < phase.start)
+    fail(`${what} ends (${phase.end}) before it starts (${phase.start})`);
+  return phase;
+}
+
+function checkDay(value: unknown, state: CheckState): PlanDay {
+  const fields = record(value, "A day");
+  const date = inWindow(dayField(fields, "date", "A day"), state, "Day");
+  if (state.seenDates.has(date)) fail(`Day ${date} is listed twice`);
+  state.seenDates.add(date);
+  const sessions = list(fields.sessions, `Day ${date}: sessions`).map(
+    (session) => checkSession(session, date, state),
+  );
+  return { date, sessions };
+}
+
 function checkSession(
   value: unknown,
   date: Day,
-  ctx: { today: Day; activityIds: Set<number> },
-  window: { start: Day; end: Day },
-  seenIds: Set<string>,
+  state: CheckState,
 ): PlanSession {
-  const o = record(value, `A session on ${date}`);
-  const id = o.id;
+  const fields = record(value, `A session on ${date}`);
+  const id = fields.id;
   if (typeof id !== "string" || id === "")
     fail(`A session on ${date} has no id`);
   const what = `Session ${id} on ${date}`;
-  if (seenIds.has(id)) fail(`Session id ${id} is used twice`);
-  seenIds.add(id);
+  if (state.seenIds.has(id)) fail(`Session id ${id} is used twice`);
+  state.seenIds.add(id);
 
-  const sport = o.sport;
+  const sport = fields.sport;
   if (!PLAN_SPORTS.includes(sport as never))
     fail(`${what}: unknown sport ${JSON.stringify(sport)}`);
 
-  const minutes = o.minutes;
-  if (typeof minutes !== "number" || !(minutes >= 0 && minutes <= 600))
+  const minutes = fields.minutes;
+  if (!inRange(minutes, 600))
     fail(`${what}: minutes must be a number from 0 to 600`);
 
-  const km = o.km;
-  if (km !== null && (typeof km !== "number" || !(km >= 0 && km <= 200)))
+  const km = fields.km;
+  if (km !== null && !inRange(km, 200))
     fail(`${what}: km must be empty or a number from 0 to 200`);
 
-  const status = o.status;
+  const status = fields.status;
   if (status !== null && !STATUSES.includes(status as never))
     fail(`${what}: unknown status ${JSON.stringify(status)}`);
-  if (status !== null && date > ctx.today)
+  if (status !== null && date > state.today)
     fail(`${what}: status ${status} is set on a day after today`);
 
-  let movedTo: Day | null = null;
-  if (o.movedTo !== null) {
-    movedTo = dayField(o, "movedTo", what);
-    if (movedTo < window.start || movedTo > window.end)
-      fail(
-        `${what}: movedTo ${movedTo} is outside the plan window ${window.start} to ${window.end}`,
-      );
-  }
+  const movedTo =
+    fields.movedTo === null
+      ? null
+      : inWindow(dayField(fields, "movedTo", what), state, `${what}: movedTo`);
 
-  const activityIds = list(o.activityIds, `${what}: activityIds`).map((a) => {
-    if (typeof a !== "number" || !ctx.activityIds.has(a))
-      fail(`${what}: unknown activity id ${String(a)}`);
-    return a;
-  });
+  const activityIds = list(fields.activityIds, `${what}: activityIds`).map(
+    (activityId) => {
+      if (typeof activityId !== "number" || !state.activityIds.has(activityId))
+        fail(`${what}: unknown activity id ${String(activityId)}`);
+      return activityId;
+    },
+  );
 
   return {
     id,
     sport: sport as PlanSession["sport"],
-    title: text(o, "title", what),
-    short: text(o, "short", what),
+    title: text(fields, "title", what),
+    short: text(fields, "short", what),
     minutes,
     km,
-    intensity: text(o, "intensity", what),
-    warmup: text(o, "warmup", what),
-    main: text(o, "main", what),
-    cooldown: text(o, "cooldown", what),
-    why: text(o, "why", what),
+    intensity: text(fields, "intensity", what),
+    warmup: text(fields, "warmup", what),
+    main: text(fields, "main", what),
+    cooldown: text(fields, "cooldown", what),
+    why: text(fields, "why", what),
     status: status as PlanSession["status"],
     movedTo,
     activityIds,
@@ -176,61 +234,30 @@ function checkSession(
 }
 
 /** Validates what Claude returned and returns a clean copy. Throws a PlanError with a readable message. */
-export function checkDraft(
-  draft: unknown,
-  ctx: { today: Day; activityIds: Set<number> },
-): PlanDraft {
-  const root = record(draft, "The plan");
-  const window = planWindow(ctx.today);
-
-  const noteIn = record(root.note, "The plan note");
-  const note = {
-    title: text(noteIn, "title", "The plan note"),
-    text: text(noteIn, "text", "The plan note"),
+export function checkDraft(draft: unknown, context: DraftContext): PlanDraft {
+  const fields = record(draft, "The plan");
+  const state: CheckState = {
+    ...context,
+    window: planWindow(context.today),
+    seenDates: new Set(),
+    seenIds: new Set(),
   };
-  if (note.text.trim() === "") fail("The plan note has no text");
-
-  const phases = list(root.phases, "The phases").map((p): PlanPhase => {
-    const o = record(p, "A phase");
-    const name = text(o, "name", "A phase");
-    const what = `Phase ${name}`;
-    const phase = {
-      name,
-      start: dayField(o, "start", what),
-      end: dayField(o, "end", what),
-      focus: text(o, "focus", what),
-    };
-    if (phase.end < phase.start)
-      fail(
-        `Phase ${name} ends (${phase.end}) before it starts (${phase.start})`,
-      );
-    return phase;
-  });
-
-  const seenDates = new Set<Day>();
-  const seenIds = new Set<string>();
-  const days = list(root.days, "The days").map((d): PlanDay => {
-    const o = record(d, "A day");
-    const date = dayField(o, "date", "A day");
-    if (date < window.start || date > window.end)
-      fail(
-        `Day ${date} is outside the plan window ${window.start} to ${window.end}`,
-      );
-    if (seenDates.has(date)) fail(`Day ${date} is listed twice`);
-    seenDates.add(date);
-    const sessions = list(o.sessions, `Day ${date}: sessions`).map((s) =>
-      checkSession(s, date, ctx, window, seenIds),
-    );
-    return { date, sessions };
-  });
-
-  return { note, phases, days };
+  return {
+    note: checkNote(fields.note),
+    phases: list(fields.phases, "The phases").map(checkPhase),
+    days: list(fields.days, "The days").map((day) => checkDay(day, state)),
+  };
 }
 
 function windowDates(today: Day): Day[] {
   const { start } = planWindow(today);
-  return Array.from({ length: WINDOW_DAYS }, (_, i) => addDays(start, i));
+  return Array.from({ length: WINDOW_DAYS }, (_, offset) =>
+    addDays(start, offset),
+  );
 }
+
+const sessionsByDate = (days: PlanDay[]) =>
+  new Map(days.map((day) => [day.date, day.sessions]));
 
 /**
  * Days before today keep the old plan's sessions and take only the status,
@@ -243,46 +270,60 @@ export function mergePastDays(
   draft: PlanDraft,
   today: Day,
 ): PlanDay[] {
-  const draftDays = new Map(draft.days.map((d) => [d.date, d.sessions]));
-  const oldDays = new Map((old?.days ?? []).map((d) => [d.date, d.sessions]));
+  const draftDays = sessionsByDate(draft.days);
   const dates = windowDates(today);
+  if (!old)
+    return dates.map((date) => ({ date, sessions: draftDays.get(date) ?? [] }));
+  const past = pastDays(old, draftDays, dates, today);
+  const usedIds = new Set(
+    [...past.values()].flat().map((session) => session.id),
+  );
+  return dates.map((date) => ({
+    date,
+    sessions:
+      past.get(date) ??
+      (draftDays.get(date) ?? []).map((session) =>
+        withUniqueId(session, usedIds),
+      ),
+  }));
+}
 
-  const used = new Set<string>();
-  const past = new Map<Day, PlanSession[]>();
-  if (old)
-    for (const date of dates) {
-      if (date >= today) break;
-      const sessions = (oldDays.get(date) ?? []).map((s) => {
-        const update = draftDays.get(date)?.find((d) => d.id === s.id);
-        if (!update) return s;
-        return {
-          ...s,
-          status: update.status,
-          movedTo: update.movedTo,
-          activityIds: update.activityIds,
-        };
-      });
-      sessions.forEach((s) => used.add(s.id));
-      past.set(date, sessions);
-    }
+/** The old plan's days before today, with the status, movedTo and activityIds of the draft */
+function pastDays(
+  old: PlanFile,
+  draftDays: Map<Day, PlanSession[]>,
+  dates: Day[],
+  today: Day,
+) {
+  const oldDays = sessionsByDate(old.days);
+  const pastDates = dates.filter((date) => date < today);
+  return new Map(
+    pastDates.map((date) => [
+      date,
+      (oldDays.get(date) ?? []).map((session) => {
+        const update = draftDays
+          .get(date)
+          ?.find((draftSession) => draftSession.id === session.id);
+        return update
+          ? {
+              ...session,
+              status: update.status,
+              movedTo: update.movedTo,
+              activityIds: update.activityIds,
+            }
+          : session;
+      }),
+    ]),
+  );
+}
 
-  const uniqueId = (id: string) => {
-    let next = id;
-    for (let n = 2; used.has(next); n++) next = `${id}-${n}`;
-    return next;
-  };
-
-  return dates.map((date) => {
-    const kept = past.get(date);
-    if (kept) return { date, sessions: kept };
-    const sessions = (draftDays.get(date) ?? []).map((s) => {
-      if (!old) return s;
-      const id = uniqueId(s.id);
-      used.add(id);
-      return id === s.id ? s : { ...s, id };
-    });
-    return { date, sessions };
-  });
+/** `session` with an id not in `usedIds` yet, which it then adds there */
+function withUniqueId(session: PlanSession, usedIds: Set<string>) {
+  let id = session.id;
+  for (let suffix = 2; usedIds.has(id); suffix++)
+    id = `${session.id}-${suffix}`;
+  usedIds.add(id);
+  return id === session.id ? session : { ...session, id };
 }
 
 const COMPARED = [
@@ -323,19 +364,25 @@ export function changedSessions(
 }
 
 /** Whether the plan is missing or was made from older data than what is there now. */
-export function needsUpdate(s: {
+export function needsUpdate({
+  plan,
+  today,
+  activityId,
+  healthDate,
+  notesUpdated,
+}: {
   plan: PlanFile | null;
   today: Day;
   activityId: number | null;
   healthDate: Day | null;
   notesUpdated: string | null;
 }): boolean {
-  if (!s.plan) return true;
-  const b = s.plan.basedOn;
+  if (!plan) return true;
+  const { basedOn } = plan;
   return (
-    b.date !== s.today ||
-    b.activityId !== s.activityId ||
-    b.healthDate !== s.healthDate ||
-    b.notesUpdated !== s.notesUpdated
+    basedOn.date !== today ||
+    basedOn.activityId !== activityId ||
+    basedOn.healthDate !== healthDate ||
+    basedOn.notesUpdated !== notesUpdated
   );
 }
