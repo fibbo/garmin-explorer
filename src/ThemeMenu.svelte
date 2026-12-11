@@ -1,48 +1,70 @@
 <!-- The theme and light/dark mode picker that opens from the header. -->
 <script lang="ts">
   import { onMount } from "svelte";
-  import { MODES, PALETTE_NAMES, PALETTES, type Palette } from "./theme-core";
+  import { MODES, PALETTE_NAMES, PALETTES } from "./theme-core";
   import { setMode, setPalette, theme } from "./theme.svelte";
 
-  let { anchor, onClose }: { anchor: HTMLElement; onClose: () => void } =
-    $props();
+  let {
+    anchor,
+    onClose,
+  }: {
+    anchor: HTMLElement;
+    /** `refocus` puts the focus back on the anchor */
+    onClose: (refocus: boolean) => void;
+  } = $props();
 
   const SWATCHES = ["run", "bike", "swim", "hike", "strength"];
   const MODE_NAMES = { auto: "Auto", light: "Light", dark: "Dark" };
+  /** Keys the activity list reacts to: inside the menu they never reach it */
+  const LIST_KEYS = ["ArrowDown", "ArrowUp", "j", "k", "/"];
 
   let menu: HTMLDivElement;
   const radios: HTMLButtonElement[] = [];
+  const modeButtons: HTMLButtonElement[] = [];
 
   onMount(() => radios[PALETTES.indexOf(theme.palette)]?.focus());
 
   function onKeydown(e: KeyboardEvent) {
     if (e.key === "Escape") {
       e.preventDefault();
-      onClose();
-    }
+      onClose(true);
+    } else if (LIST_KEYS.includes(e.key)) e.preventDefault();
   }
 
   function onPointerdown(e: PointerEvent) {
     const target = e.target as Node;
-    if (!menu.contains(target) && !anchor.contains(target)) onClose();
+    if (!menu.contains(target) && !anchor.contains(target)) onClose(false);
   }
 
+  function onFocusout(e: FocusEvent) {
+    const next = e.relatedTarget as Node | null;
+    if (next && !menu.contains(next) && !anchor.contains(next)) onClose(false);
+  }
+
+  /** +1 or -1 for an arrow key, 0 for any other key */
+  const arrowStep = (key: string) =>
+    key === "ArrowDown" || key === "ArrowRight"
+      ? 1
+      : key === "ArrowUp" || key === "ArrowLeft"
+        ? -1
+        : 0;
+
   function onRadioKeydown(e: KeyboardEvent, i: number) {
-    const step =
-      e.key === "ArrowDown" || e.key === "ArrowRight"
-        ? 1
-        : e.key === "ArrowUp" || e.key === "ArrowLeft"
-          ? -1
-          : 0;
+    const step = arrowStep(e.key);
     if (!step) return;
     e.preventDefault();
     const next = (i + step + PALETTES.length) % PALETTES.length;
-    choose(PALETTES[next]);
+    setPalette(PALETTES[next]);
     radios[next].focus();
   }
 
-  function choose(palette: Palette) {
-    setPalette(palette);
+  function onModeKeydown(e: KeyboardEvent, i: number) {
+    const step = arrowStep(e.key);
+    if (!step) return;
+    e.preventDefault();
+    const next = (i + step + MODES.length) % MODES.length;
+    setMode(MODES[next]);
+    modeButtons[next].focus();
   }
 </script>
 
@@ -55,6 +77,7 @@
   tabindex="-1"
   bind:this={menu}
   onkeydown={onKeydown}
+  onfocusout={onFocusout}
 >
   <div class="label" id="theme-label">Theme</div>
   <div class="palettes" role="radiogroup" aria-labelledby="theme-label">
@@ -65,7 +88,7 @@
         aria-checked={theme.palette === palette}
         tabindex={theme.palette === palette ? 0 : -1}
         bind:this={radios[i]}
-        onclick={() => choose(palette)}
+        onclick={() => setPalette(palette)}
         onkeydown={(e) => onRadioKeydown(e, i)}
       >
         <span class="radio"></span>
@@ -79,9 +102,13 @@
     {/each}
   </div>
   <div class="seg" role="group" aria-label="Mode">
-    {#each MODES as mode (mode)}
-      <button aria-pressed={theme.mode === mode} onclick={() => setMode(mode)}
-        >{MODE_NAMES[mode]}</button
+    {#each MODES as mode, i (mode)}
+      <button
+        aria-pressed={theme.mode === mode}
+        tabindex={theme.mode === mode ? 0 : -1}
+        bind:this={modeButtons[i]}
+        onclick={() => setMode(mode)}
+        onkeydown={(e) => onModeKeydown(e, i)}>{MODE_NAMES[mode]}</button
       >
     {/each}
   </div>

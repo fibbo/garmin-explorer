@@ -10,9 +10,9 @@
   let menuOpen = $state(false);
   let themeButton = $state<HTMLButtonElement>()!;
 
-  function closeMenu() {
+  function closeMenu(refocus: boolean) {
     menuOpen = false;
-    themeButton.focus();
+    if (refocus) themeButton.focus();
   }
 
   function openTab(tab: Tab) {
@@ -208,9 +208,6 @@
     }
   }
   @media (max-width: 760px) {
-    .theme-wrap {
-      position: relative;
-    }
     .top {
       gap: 8px;
       padding: 0 12px;
