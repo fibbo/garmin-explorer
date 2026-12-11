@@ -30,7 +30,7 @@
   --radius: 10px;
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
+  :root[data-mode="dark"] {
     color-scheme: dark;
     --bg: #121211;
     --surface: #1a1a19;
@@ -59,12 +59,12 @@
     --z5: #184f95;
     --shadow: none;
   }
-  :root:not([data-theme="light"]) .leaflet-tile {
+  :root[data-mode="dark"] .leaflet-tile {
     filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9)
       saturate(0.6);
   }
 }
-:root[data-theme="dark"] {
+:root[data-mode="dark"] {
   color-scheme: dark;
   --bg: #121211;
   --surface: #1a1a19;
@@ -93,7 +93,7 @@
   --z5: #184f95;
   --shadow: none;
 }
-:root[data-theme="dark"] .leaflet-tile {
+:root[data-mode="dark"] .leaflet-tile {
   filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9)
     saturate(0.6);
 }
