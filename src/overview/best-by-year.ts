@@ -11,35 +11,37 @@ export interface BestCell {
 /** Best times per year and distance, for the activities of `sport` */
 export function bestByYear(sport: BestSport, activities: Activity[]) {
   const { distances } = BEST[sport];
-  const byYear = new Map<number, (BestCell | null)[]>();
-  for (const a of activities) {
-    if (a.sport !== sport || !a.bestEfforts) continue;
-    a.bestEfforts.forEach((seconds, i) => {
+  const cellsByYear = new Map<number, (BestCell | null)[]>();
+  for (const activity of activities) {
+    if (activity.sport !== sport || !activity.bestEfforts) continue;
+    activity.bestEfforts.forEach((seconds, distanceIndex) => {
       if (seconds == null) return;
-      let cells = byYear.get(a.year);
-      if (!cells) byYear.set(a.year, (cells = distances.map(() => null)));
-      if (!cells[i] || seconds < cells[i].seconds)
-        cells[i] = { seconds, activity: a, allTime: false };
+      let cells = cellsByYear.get(activity.year);
+      if (!cells)
+        cellsByYear.set(activity.year, (cells = distances.map(() => null)));
+      const cell = cells[distanceIndex];
+      if (!cell || seconds < cell.seconds)
+        cells[distanceIndex] = { seconds, activity, allTime: false };
     });
   }
-  const years = [...byYear.keys()].sort((a, b) => b - a);
-  const columns = distances.flatMap((_, i) =>
-    years.some((y) => byYear.get(y)![i]) ? [i] : [],
+  const years = [...cellsByYear.keys()].sort((a, b) => b - a);
+  const rows = years.map((year) => ({ year, cells: cellsByYear.get(year)! }));
+  const columns = distances.flatMap((_, distanceIndex) =>
+    rows.some((row) => row.cells[distanceIndex]) ? [distanceIndex] : [],
   );
-  for (const i of columns) {
-    let best: BestCell | null = null;
-    // Oldest first, so a tie goes to the year that set it first
-    for (const y of [...years].reverse()) {
-      const cell = byYear.get(y)![i];
-      if (cell && (!best || cell.seconds < best.seconds)) best = cell;
-    }
-    best!.allTime = true;
-  }
+  for (const distanceIndex of columns)
+    // From the oldest year, so a tie goes to the year that set it first
+    rows
+      .map((row) => row.cells[distanceIndex])
+      .filter((cell) => cell != null)
+      .reduceRight((fastest, cell) =>
+        cell.seconds < fastest.seconds ? cell : fastest,
+      ).allTime = true;
   return {
     columns,
-    rows: years.map((year) => ({
+    rows: rows.map(({ year, cells }) => ({
       year,
-      cells: columns.map((i) => byYear.get(year)![i]),
+      cells: columns.map((distanceIndex) => cells[distanceIndex]),
     })),
   };
 }
