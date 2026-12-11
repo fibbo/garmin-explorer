@@ -27,7 +27,9 @@ The mockups he approved are in `.superpowers/brainstorm/68950-1797013116/content
   Tennis, skiing, badminton, kayaking and multisport stay in "Other".
 - No user-defined colors and no more than three themes.
 - No layout changes, apart from the picker menu and the logo mark.
-- The map tiles stay as they are (the dark-mode tile filter stays).
+- No dark map style.
+  The inverted OpenStreetMap tiles looked muddy, so dark mode shows the normal light map, a little dimmed (decided 2026-12-11).
+  The track and highlight use the light-mode colors (`--map-track`, `--map-highlight`) in both modes.
 
 ## Anti-goals
 

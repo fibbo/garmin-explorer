@@ -20,6 +20,7 @@ const PER_THEME = [
   "--cadence",
   "--power",
   "--temperature",
+  "--map-track",
   "--map-highlight",
   "--brand-top",
   "--brand-bottom",
@@ -75,6 +76,16 @@ test("both modes define every base color as 6-digit hex", () => {
     const vars = block(`:root[data-mode="${mode}"]`);
     for (const name of BASE)
       assert.match(vars[name] ?? "", HEX, `${mode} ${name}`);
+  }
+});
+
+test("the map uses the light-mode track colors in both modes, since the map is always light", () => {
+  for (const palette of PALETTES) {
+    const light = block(`:root[data-mode="light"][data-palette="${palette}"]`);
+    const dark = block(`:root[data-mode="dark"][data-palette="${palette}"]`);
+    assert.equal(light["--map-track"], light["--accent"], palette);
+    for (const name of ["--map-track", "--map-highlight"])
+      assert.equal(dark[name], light[name], `${palette} ${name}`);
   }
 });
 

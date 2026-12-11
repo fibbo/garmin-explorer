@@ -53,7 +53,8 @@
   --cadence: #c989fe;
   --power: #ffc46b;
   --temperature: #ff8b5d;
-  --map-highlight: #ff8b5d;
+  --map-track: #5560e8;
+  --map-highlight: #e2601f;
   --zone-1: #c1caff;
   --zone-2: #a8b4ff;
   --zone-3: #8f9fff;
@@ -78,6 +79,7 @@
   --cadence: #9147e0;
   --power: #c98a0c;
   --temperature: #e2601f;
+  --map-track: #5560e8;
   --map-highlight: #e2601f;
   --zone-1: #a2a8f2;
   --zone-2: #7a83ed;
@@ -103,7 +105,8 @@
   --cadence: #8f9fff;
   --power: #c989fe;
   --temperature: #5fc4f0;
-  --map-highlight: #ffc46b;
+  --map-track: #9147e0;
+  --map-highlight: #c98a0c;
   --zone-1: #e1befe;
   --zone-2: #d5a3fe;
   --zone-3: #c989fe;
@@ -128,6 +131,7 @@
   --cadence: #5560e8;
   --power: #9147e0;
   --temperature: #1d8fc4;
+  --map-track: #9147e0;
   --map-highlight: #c98a0c;
   --zone-1: #c29aee;
   --zone-2: #a96fe7;
@@ -153,7 +157,8 @@
   --cadence: #e070d6;
   --power: #f5b94a;
   --temperature: #5fd0e6;
-  --map-highlight: #f5b94a;
+  --map-track: #3355e0;
+  --map-highlight: #c27f0a;
   --zone-1: #b6c4ff;
   --zone-2: #98abff;
   --zone-3: #7b93ff;
@@ -178,6 +183,7 @@
   --cadence: #a8379a;
   --power: #c27f0a;
   --temperature: #0e8fae;
+  --map-track: #3355e0;
   --map-highlight: #c27f0a;
   --zone-1: #8fa2ee;
   --zone-2: #607ae7;
@@ -188,7 +194,7 @@
   --brand-bottom: #7a3f9e;
 }
 
+/* OpenStreetMap has no dark style: show the light map, a little dimmed */
 :root[data-mode="dark"] .leaflet-tile {
-  filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9)
-    saturate(0.6);
+  filter: brightness(0.85);
 }
