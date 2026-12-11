@@ -1,11 +1,19 @@
 <script lang="ts">
   import { app, goToActivity, type Tab } from "./state.svelte";
   import { startSync, sync } from "./sync.svelte";
-  import { setMode, theme } from "./theme.svelte";
-  import { MODES } from "./theme-core";
+  import { theme } from "./theme.svelte";
+  import ThemeMenu from "./ThemeMenu.svelte";
 
   let { showTabs, onSync }: { showTabs: boolean; onSync: () => void } =
     $props();
+
+  let menuOpen = $state(false);
+  let themeButton = $state<HTMLButtonElement>()!;
+
+  function closeMenu() {
+    menuOpen = false;
+    themeButton.focus();
+  }
 
   function openTab(tab: Tab) {
     if (tab === "overview") location.hash = "#/overview";
@@ -76,55 +84,65 @@
       <span>Sync</span>
     </button>
   {/if}
-  <button
-    class="icon-btn"
-    id="theme"
-    title="Theme: {theme.mode}"
-    onclick={() =>
-      setMode(MODES[(MODES.indexOf(theme.mode) + 1) % MODES.length])}
-  >
-    {#if theme.mode === "auto"}
-      <svg
-        width="16"
-        height="16"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        ><circle cx="12" cy="12" r="8" /><path
-          d="M12 4a8 8 0 0 1 0 16z"
-          fill="currentColor"
-        /></svg
-      >
-    {:else if theme.mode === "light"}
-      <svg
-        width="16"
-        height="16"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        ><circle cx="12" cy="12" r="4" /><path
-          d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"
-        /></svg
-      >
-    {:else}
-      <svg
-        width="16"
-        height="16"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linejoin="round"
-        ><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></svg
-      >
+  <div class="theme-wrap">
+    <button
+      class="icon-btn"
+      id="theme"
+      title="Theme and mode"
+      aria-haspopup="dialog"
+      aria-expanded={menuOpen}
+      bind:this={themeButton}
+      onclick={() => (menuOpen = !menuOpen)}
+    >
+      {#if theme.mode === "auto"}
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          ><circle cx="12" cy="12" r="8" /><path
+            d="M12 4a8 8 0 0 1 0 16z"
+            fill="currentColor"
+          /></svg
+        >
+      {:else if theme.mode === "light"}
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          ><circle cx="12" cy="12" r="4" /><path
+            d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"
+          /></svg
+        >
+      {:else}
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linejoin="round"
+          ><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></svg
+        >
+      {/if}
+    </button>
+    {#if menuOpen}
+      <ThemeMenu anchor={themeButton} onClose={closeMenu} />
     {/if}
-  </button>
+  </div>
 </header>
 
 <style>
+  .theme-wrap {
+    position: relative;
+  }
   .top {
     display: flex;
     align-items: center;
@@ -190,6 +208,9 @@
     }
   }
   @media (max-width: 760px) {
+    .theme-wrap {
+      position: relative;
+    }
     .top {
       gap: 8px;
       padding: 0 12px;
