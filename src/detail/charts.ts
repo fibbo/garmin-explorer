@@ -37,19 +37,17 @@ const PACE_STEPS = [15, 30, 60, 120, 300, 600, 900, 1800];
  * Samples without an x value, or where x goes backwards, are skipped.
  */
 export function plotAxis(samples: Samples, xAxis: XAxis) {
-  const x =
+  const xValues =
     xAxis === "distance" && samples.distance ? samples.distance : samples.time;
-  const plotSamples: number[] = [],
-    plotX: number[] = [];
-  let last = -Infinity;
-  for (let i = 0; i < x.length; i++) {
-    const v = x[i];
-    if (v != null && v >= last) {
-      plotSamples.push(i);
-      plotX.push(xAxis === "distance" ? v / 1000 : v);
-      last = v;
-    }
-  }
+  const plotSamples: number[] = [];
+  const plotX: number[] = [];
+  let lastX = -Infinity;
+  xValues.forEach((x, sample) => {
+    if (x == null || x < lastX) return;
+    plotSamples.push(sample);
+    plotX.push(xAxis === "distance" ? x / 1000 : x);
+    lastX = x;
+  });
   return { plotSamples, plotX };
 }
 
@@ -75,14 +73,12 @@ export function yRange(
   first: number,
   last: number,
 ): [number, number] {
-  const visible: number[] = [];
-  for (let p = first; p <= last; p++) {
-    const v = values[p];
-    if (v != null) visible.push(v);
-  }
-  visible.sort((a, b) => a - b);
-  let min = visible.length ? visible[Math.floor(visible.length * 0.01)] : 0,
-    max = visible.length ? visible[Math.ceil(visible.length * 0.99) - 1] : 1;
+  const visible = values
+    .slice(first, last + 1)
+    .filter((value) => value != null)
+    .sort((a, b) => a - b);
+  let min = visible.length ? visible[Math.floor(visible.length * 0.01)] : 0;
+  let max = visible.length ? visible[Math.ceil(visible.length * 0.99) - 1] : 1;
   if (series.key === "alt" && visible.length) {
     min = visible[0];
     max = visible[visible.length - 1];
@@ -98,14 +94,14 @@ export function yRange(
 /** Enough decimals to tell ticks `step` apart */
 const decimalsFor = (step: number) => (step >= 1 ? 0 : step >= 0.1 ? 1 : 2);
 
-function xTickLabel(v: number, step: number, xAxis: XAxis) {
-  if (xAxis === "distance") return v.toFixed(decimalsFor(step));
-  const s = Math.round(v),
-    h = Math.floor(s / 3600),
-    m = Math.floor((s % 3600) / 60);
-  return h
-    ? `${h}:${pad2(m)}`
-    : `${m}:${pad2(s % 60)}`.replace(/:00$/, "") + "′";
+function xTickLabel(tick: number, step: number, xAxis: XAxis) {
+  if (xAxis === "distance") return tick.toFixed(decimalsFor(step));
+  const seconds = Math.round(tick);
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  return hours
+    ? `${hours}:${pad2(minutes)}`
+    : `${minutes}:${pad2(seconds % 60)}`.replace(/:00$/, "") + "′";
 }
 
 /** "#2a78d6" + 0.1 -> "#2a78d61a" */
@@ -147,11 +143,15 @@ export function chartOptions(setup: ChartSetup): uPlot.Options {
         ticks: { size: 3, width: 1, stroke: border },
         // Leave room for the unit at the right end
         filter: (u, splits) =>
-          splits.map((v) =>
-            u.valToPos(v, "x") > u.bbox.width / uPlot.pxRatio - 22 ? null : v,
+          splits.map((tick) =>
+            u.valToPos(tick, "x") > u.bbox.width / uPlot.pxRatio - 22
+              ? null
+              : tick,
           ),
         values: (_u, splits, _axis, _space, step) =>
-          splits.map((v) => (v == null ? null : xTickLabel(v, step, xAxis))),
+          splits.map((tick) =>
+            tick == null ? null : xTickLabel(tick, step, xAxis),
+          ),
       },
       {
         // Same width as the indent of the chart headers
@@ -162,10 +162,10 @@ export function chartOptions(setup: ChartSetup): uPlot.Options {
         space: 18,
         incrs: series.key === "pace" ? PACE_STEPS : undefined,
         values: (_u, splits, _axis, _space, step) =>
-          splits.map((v) =>
+          splits.map((tick) =>
             series.key === "pace"
-              ? formatDuration(v)
-              : v.toFixed(decimalsFor(step)),
+              ? formatDuration(tick)
+              : tick.toFixed(decimalsFor(step)),
           ),
         grid: { stroke: border, width: 1 },
         ticks: { show: false },
@@ -201,16 +201,16 @@ export function chartOptions(setup: ChartSetup): uPlot.Options {
     hooks: {
       setCursor: [
         (u) => {
-          const p = u.cursor.idx;
-          setup.onHover(p == null ? null : plotSamples[p], u);
+          const point = u.cursor.idx;
+          setup.onHover(point == null ? null : plotSamples[point], u);
         },
       ],
       setSelect: [
         (u) => {
           const { left, width } = u.select;
           if (width > MIN_ZOOM_DRAG) {
-            const from = u.posToIdx(left),
-              to = u.posToIdx(left + width);
+            const from = u.posToIdx(left);
+            const to = u.posToIdx(left + width);
             if (to > from) setup.onZoom(plotSamples[from], plotSamples[to]);
           }
           u.setSelect({ left: 0, top: 0, width: 0, height: 0 }, false);
