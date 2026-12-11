@@ -16,35 +16,42 @@ export interface Bucket {
 
 export interface Metric {
   label: string;
-  value: (a: Activity) => number;
-  format: (v: number) => string;
+  value: (activity: Activity) => number;
+  format: (value: number) => string;
 }
 
 export const METRICS: Record<OverviewMetric, Metric> = {
   dist: {
     label: "Distance",
-    value: (a) => (a.distance || 0) / 1000,
-    format: (v) => `${formatNumber(v, v < 10 ? 1 : 0)} km`,
+    value: (activity) => (activity.distance || 0) / 1000,
+    format: (km) => `${formatNumber(km, km < 10 ? 1 : 0)} km`,
   },
   time: {
     label: "Time",
-    value: (a) => (a.activeTime || 0) / 3600,
-    format: (v) => `${formatNumber(v, 1)} h`,
+    value: (activity) => (activity.activeTime || 0) / 3600,
+    format: (hours) => `${formatNumber(hours, 1)} h`,
   },
-  count: { label: "Count", value: () => 1, format: (v) => formatNumber(v) },
+  count: {
+    label: "Count",
+    value: () => 1,
+    format: (count) => formatNumber(count),
+  },
   up: {
     label: "Climbing",
-    value: (a) => a.ascent || 0,
-    format: (v) => `${formatNumber(v)} m`,
+    value: (activity) => activity.ascent || 0,
+    format: (metres) => `${formatNumber(metres)} m`,
   },
 };
 
-export const sum = (list: Activity[], value: (a: Activity) => number | null) =>
-  list.reduce((s, a) => s + (value(a) || 0), 0);
+export const sum = (
+  activities: Activity[],
+  value: (activity: Activity) => number | null,
+) => activities.reduce((total, activity) => total + (value(activity) || 0), 0);
 
+/** One bucket per year when `selectedYear` is "all", else one per month of that year */
 export function buckets(
   years: number[],
-  year: string,
+  selectedYear: string,
   shown: Activity[],
   sports: Sport[],
   metric: Metric,
@@ -53,35 +60,37 @@ export function buckets(
     key: number,
     label: string,
     shortLabel: string,
-    list: Activity[],
+    activities: Activity[],
   ): Bucket => {
     const bySport: Partial<Record<SportKey, number>> = {};
-    for (const s of sports)
-      bySport[s.key] = sum(
-        list.filter((a) => a.sport === s.key),
+    for (const sport of sports)
+      bySport[sport.key] = sum(
+        activities.filter((activity) => activity.sport === sport.key),
         metric.value,
       );
-    const total = Object.values(bySport).reduce((s, v) => s + (v ?? 0), 0);
-    return { key, label, shortLabel, activities: list, bySport, total };
+    const total = Object.values(bySport).reduce(
+      (subtotal, value) => subtotal + (value ?? 0),
+      0,
+    );
+    return { key, label, shortLabel, activities, bySport, total };
   };
-  if (year === "all")
-    return years
-      .slice()
-      .reverse()
-      .map((y) =>
-        bucket(
-          y,
-          String(y),
-          "’" + String(y).slice(2),
-          shown.filter((a) => a.year === y),
-        ),
-      );
-  return MONTHS.map((m, i) =>
+  if (selectedYear === "all")
+    return [...years].reverse().map((year) =>
+      bucket(
+        year,
+        String(year),
+        "’" + String(year).slice(2),
+        shown.filter((activity) => activity.year === year),
+      ),
+    );
+  return MONTHS.map((month, monthIndex) =>
     bucket(
-      i,
-      `${m} ${year}`,
-      m,
-      shown.filter((a) => a.localStart.getUTCMonth() === i),
+      monthIndex,
+      `${month} ${selectedYear}`,
+      month,
+      shown.filter(
+        (activity) => activity.localStart.getUTCMonth() === monthIndex,
+      ),
     ),
   );
 }
@@ -89,17 +98,20 @@ export function buckets(
 /** One row per sport. Avg HR is weighted by time. */
 export function sportRows(shown: Activity[], sports: Sport[]) {
   return sports.map((sport) => {
-    const list = shown.filter((a) => a.sport === sport.key);
-    const withHr = list.filter((a) => a.avgHr);
-    const hrTime = sum(withHr, (a) => a.activeTime);
+    const ofSport = shown.filter((activity) => activity.sport === sport.key);
+    const withHr = ofSport.filter((activity) => activity.avgHr);
+    const hrTime = sum(withHr, (activity) => activity.activeTime);
     return {
       sport,
-      count: list.length,
-      distance: sum(list, (a) => a.distance),
-      time: sum(list, (a) => a.activeTime),
-      ascent: sum(list, (a) => a.ascent),
+      count: ofSport.length,
+      distance: sum(ofSport, (activity) => activity.distance),
+      time: sum(ofSport, (activity) => activity.activeTime),
+      ascent: sum(ofSport, (activity) => activity.ascent),
       avgHr: hrTime
-        ? sum(withHr, (a) => (a.avgHr || 0) * (a.activeTime || 0)) / hrTime
+        ? sum(
+            withHr,
+            (activity) => (activity.avgHr || 0) * (activity.activeTime || 0),
+          ) / hrTime
         : null,
     };
   });
