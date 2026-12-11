@@ -126,6 +126,7 @@ npm test        # run the tests in test/
   The activities of a multisport race (e.g. a triathlon) share one file, and each shows its own session of it.
 - `test/` - tests for the server and the app logic, run with `node --test`
 - The map uses [Leaflet](https://leafletjs.com) (BSD-2-Clause), the charts [uPlot](https://github.com/leeoniya/uPlot) (MIT), and zips are read with [fflate](https://github.com/101arrowz/fflate) (MIT)
+- Activity icons are [Material Symbols](https://github.com/google/material-design-icons) by Google (Apache-2.0), see `src/icons/LICENSE-material-symbols.txt`
 - `.fit` files are decoded with Garmin's [FIT JavaScript SDK](https://www.npmjs.com/package/@garmin/fitsdk) (`@garmin/fitsdk`), under Garmin's FIT Protocol License, not an open-source license
 
 ## Tips

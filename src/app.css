@@ -86,8 +86,8 @@ select {
   --bottom: color-mix(in oklab, var(--c), black 28%);
 }
 .badge svg {
-  width: 18px;
-  height: 18px;
+  width: 21px;
+  height: 21px;
   filter: drop-shadow(0 0.5px 1px #0000004d);
 }
 .dot {

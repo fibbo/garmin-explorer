@@ -153,7 +153,7 @@
         aria-selected={a.id === app.selectedId}
         onclick={() => goToActivity(a.id)}
       >
-        <SportBadge sport={a.sport} />
+        <SportBadge sport={a.sport} type={a.type} />
         <div style="min-width:0">
           <div class="t">{a.name}</div>
           <div class="m num">
