@@ -13,12 +13,12 @@ import type { Summary, SyncEvent } from "../src/data-format.ts";
 import { type Day, todayLocal } from "../src/days.ts";
 import {
   DATA_DIR,
+  fillBestEfforts,
   fitPath,
+  missingBestEfforts,
   readHealth,
   readIndex,
   round,
-  fillBestEfforts,
-  missingBestEfforts,
   saveFit,
   UserError,
   writeIndex,

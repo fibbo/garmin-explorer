@@ -1,11 +1,11 @@
+import { BEST, type BestSport } from "../data-format.ts";
 import {
   formatDistance,
-  formatKmh,
   formatDuration,
+  formatKmh,
   formatNumber,
   formatPace,
 } from "../format.ts";
-import { BEST, type BestSport } from "../data-format.ts";
 import type { Activity } from "../types.ts";
 
 export interface RecordEntry {
@@ -43,24 +43,28 @@ function bestEffortEntries(
   count = BEST[sport].distances.length,
 ): RecordEntry[] {
   const { distances, labels } = BEST[sport];
-  return distances.slice(0, count).map((metres, i) => {
-    const time = (a: Activity) => a.bestEfforts?.[i] ?? null;
-    let best: Activity | null = null;
-    for (const a of activities)
-      if (
-        a.sport === sport &&
-        time(a) != null &&
-        (!best || time(a)! < time(best)!)
-      )
-        best = a;
-    const speed = (a: Activity) =>
+  return distances.slice(0, count).map((metres, index) => {
+    const timeOf = (activity: Activity) =>
+      activity.bestEfforts?.[index] ?? null;
+    const fastest = activities.reduce<Activity | null>((best, activity) => {
+      const time = timeOf(activity);
+      return activity.sport === sport &&
+        time != null &&
+        (!best || time < timeOf(best)!)
+        ? activity
+        : best;
+    }, null);
+    const speed = (seconds: number) =>
       sport === "bike"
-        ? `${formatKmh(metres / time(a)!)} km/h`
-        : `${formatDuration(time(a)! / (metres / 1000))} /km`;
+        ? `${formatKmh(metres / seconds)} km/h`
+        : `${formatDuration(seconds / (metres / 1000))} /km`;
     return {
-      label: `Fastest ${labels[i].toLowerCase()}${BEST_SUFFIX[sport]}`,
-      activity: best,
-      value: (a: Activity) => `${formatDuration(time(a))} · ${speed(a)}`,
+      label: `Fastest ${labels[index].toLowerCase()}${BEST_SUFFIX[sport]}`,
+      activity: fastest,
+      value: (activity) => {
+        const seconds = timeOf(activity)!;
+        return `${formatDuration(seconds)} · ${speed(seconds)}`;
+      },
     };
   });
 }

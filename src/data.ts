@@ -1,6 +1,11 @@
 // Reads data/: index.json with the activity summaries, and the original .fit file of each activity.
 // The summaries use short keys to stay small. This module maps them to readable names.
-import { DATA_VERSION, type Index, type Summary } from "./data-format";
+import {
+  DATA_VERSION,
+  type Index,
+  isCurrentBest,
+  type Summary,
+} from "./data-format";
 import { activityTypeLabel, sportOf } from "./sports";
 import type { Activity, Track } from "./types";
 
@@ -42,10 +47,7 @@ function toActivity(raw: Summary): Activity {
     steps: raw.steps ?? null,
     hrZoneSeconds: raw.zones ?? null,
     isPr: !!raw.pr,
-    bestEfforts:
-      raw.best && !Array.isArray(raw.best) && raw.best.sport === sport
-        ? raw.best.times
-        : null,
+    bestEfforts: isCurrentBest(raw.best, sport) ? raw.best.times : null,
     hasRecording: !!raw.track,
   };
 }

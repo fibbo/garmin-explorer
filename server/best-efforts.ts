@@ -20,11 +20,15 @@ function cleanTrack(
 ): Track {
   const { maxSpeed } = BEST[sport];
   const track: Track = { times: [], distances: [] };
-  let lastRaw = 0;
+  let lastRawDistance = 0;
   for (let sample = 0; sample < times.length; sample++) {
     const time = times[sample];
-    const raw = distances[sample];
-    if (raw == null || !Number.isFinite(raw) || !Number.isFinite(time))
+    const rawDistance = distances[sample];
+    if (
+      rawDistance == null ||
+      !Number.isFinite(rawDistance) ||
+      !Number.isFinite(time)
+    )
       continue;
     const count = track.times.length;
     if (!count) {
@@ -33,11 +37,14 @@ function cleanTrack(
     } else {
       const timeStep = time - track.times[count - 1];
       if (timeStep <= 0) continue;
-      const step = Math.min(Math.max(raw - lastRaw, 0), maxSpeed * timeStep);
+      const distanceStep = Math.min(
+        Math.max(rawDistance - lastRawDistance, 0),
+        maxSpeed * timeStep,
+      );
       track.times.push(time);
-      track.distances.push(track.distances[count - 1] + step);
+      track.distances.push(track.distances[count - 1] + distanceStep);
     }
-    lastRaw = raw;
+    lastRawDistance = rawDistance;
   }
   return track;
 }

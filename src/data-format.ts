@@ -46,6 +46,18 @@ export const BEST: Record<
 
 export const isBestSport = (sport: string): sport is BestSport => sport in BEST;
 
+/** Best times of one activity, as stored in Summary.best */
+export interface StoredBest {
+  sport: string;
+  times: Num[] | null;
+}
+
+/** Whether stored best times are in the current format and for `sport` */
+export const isCurrentBest = (
+  best: Summary["best"],
+  sport: string,
+): best is StoredBest => !!best && !Array.isArray(best) && best.sport === sport;
+
 /** One activity in data/index.json */
 export interface Summary {
   id: number;
@@ -94,7 +106,7 @@ export interface Summary {
    * covers it. `times` is null for other sports and recordings without GPS.
    * Computed again when missing, an array (older format) or for another sport.
    */
-  best?: { sport: string; times: Num[] | null } | Num[] | null;
+  best?: StoredBest | Num[] | null;
   steps: Num;
   laps: Num;
   /** Seconds below zone 1, in zones 1-5 and above zone 5 */

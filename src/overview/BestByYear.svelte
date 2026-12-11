@@ -17,10 +17,12 @@
   const tables = $derived(
     (Object.keys(BEST) as BestSport[])
       .map((sport) => ({ sport, table: bestByYear(sport, activities) }))
-      .filter((t) => t.table.rows.length),
+      .filter(({ table }) => table.rows.length),
   );
   let chosen = $state<BestSport>("run");
-  const shown = $derived(tables.find((t) => t.sport === chosen) ?? tables[0]);
+  const shown = $derived(
+    tables.find(({ sport }) => sport === chosen) ?? tables[0],
+  );
   const table = $derived(shown?.table);
 </script>
 
@@ -30,9 +32,9 @@
       <h2>Best times by year</h2>
       {#if tables.length > 1}
         <div class="seg" role="group" aria-label="Sport">
-          {#each tables as t (t.sport)}<button
-              aria-pressed={t.sport === shown.sport}
-              onclick={() => (chosen = t.sport)}>{SPORT_LABELS[t.sport]}</button
+          {#each tables as { sport } (sport)}<button
+              aria-pressed={sport === shown.sport}
+              onclick={() => (chosen = sport)}>{SPORT_LABELS[sport]}</button
             >{/each}
         </div>
       {/if}
@@ -43,7 +45,8 @@
         <thead>
           <tr>
             <th>Year</th>
-            {#each table.columns as i (i)}<th>{BEST[shown.sport].labels[i]}</th
+            {#each table.columns as distanceIndex (distanceIndex)}<th
+                >{BEST[shown.sport].labels[distanceIndex]}</th
               >{/each}
           </tr>
         </thead>
@@ -51,7 +54,7 @@
           {#each table.rows as row (row.year)}
             <tr class:active={String(row.year) === year}>
               <td>{row.year}</td>
-              {#each row.cells as cell, k (table.columns[k])}
+              {#each row.cells as cell, column (table.columns[column])}
                 <td>
                   {#if cell}
                     <button
