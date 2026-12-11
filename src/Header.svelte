@@ -17,15 +17,17 @@
 
 <header class="top">
   <div class="brand">
-    <svg
-      width="22"
-      height="22"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2.2"
-      stroke-linecap="round"
-      stroke-linejoin="round"><path d="M3 17l5-6 4 4 4-7 5 9" /></svg
+    <span class="mark"
+      ><svg
+        width="15"
+        height="15"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.6"
+        stroke-linecap="round"
+        stroke-linejoin="round"><path d="M3 17l5-6 4 4 4-7 5 9" /></svg
+      ></span
     >
     <span>Garmin Explorer</span>
   </div>
@@ -141,8 +143,15 @@
     gap: 8px;
     white-space: nowrap;
   }
-  .brand svg {
-    color: var(--accent);
+  .mark {
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    display: grid;
+    place-items: center;
+    color: #fff;
+    background: linear-gradient(160deg, var(--brand-top), var(--brand-bottom));
+    box-shadow: inset 0 1px 0 #ffffff30;
   }
   .tabs {
     display: flex;

@@ -5,7 +5,7 @@
   let { sport }: { sport: SportKey } = $props();
 </script>
 
-<span class="badge" style:background={sportColor(sport)}
+<span class="badge" style:--c={sportColor(sport)}
   ><svg
     viewBox="0 0 24 24"
     fill="none"
