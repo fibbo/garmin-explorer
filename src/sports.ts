@@ -1,3 +1,4 @@
+import type { IconKey } from "./icons.ts";
 import type { Activity, SportKey } from "./types.ts";
 
 export interface Sport {
@@ -90,15 +91,43 @@ export const sportOf = (garminType: string): SportKey =>
 export const sportColor = (sport: SportKey) =>
   `var(${SPORT_BY_KEY[sport].colorVar})`;
 
-/** Inner SVG markup of each sport icon, on a 24x24 grid */
-export const ICON_PATHS: Record<SportKey, string> = {
-  run: '<path d="M13 4.5a1.5 1.5 0 1 0 3 0 1.5 1.5 0 0 0-3 0"/><path d="M7 21l3-5 3 2v4M6 12l3-4 4 1 3 4h3M10 16l1.5-6"/>',
-  bike: '<circle cx="5.5" cy="17" r="3.5"/><circle cx="18.5" cy="17" r="3.5"/><path d="M5.5 17l4-7h6l3 7M9.5 10 12 17h0M14 6h2.5l-1 4"/>',
-  swim: '<path d="M2 18c2 0 2-1.5 4-1.5s2 1.5 4 1.5 2-1.5 4-1.5 2 1.5 4 1.5 2-1.5 4-1.5"/><path d="M7 14l4-4-2-2 4-2 4 6"/><circle cx="18" cy="6" r="1.6"/>',
-  hike: '<path d="M3 20l6-10 4 6 3-4 5 8z"/>',
-  strength: '<path d="M6 7v10M18 7v10M3 9.5v5M21 9.5v5M6 12h12"/>',
-  other: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
+const ICON_BY_TYPE: Record<string, IconKey> = {
+  treadmill_running: "treadmill",
+  indoor_cycling: "pedal_bike",
+  virtual_ride: "pedal_bike",
+  e_bike_fitness: "electric_bike",
+  open_water_swimming: "waves",
+  walking: "directions_walk",
+  casual_walking: "directions_walk",
+  speed_walking: "directions_walk",
+  indoor_climbing: "climbing",
+  bouldering: "climbing",
+  yoga: "self_improvement",
+  pilates: "self_improvement",
+  breathwork: "self_improvement",
+  tennis: "sports_tennis",
+  badminton: "badminton",
+  resort_skiing: "downhill_skiing",
+  kayaking: "kayaking",
+  multi_sport: "sports",
+  transition: "sports",
 };
+
+const ICON_BY_SPORT: Record<SportKey, IconKey> = {
+  run: "directions_run",
+  bike: "directions_bike",
+  swim: "pool",
+  hike: "hiking",
+  strength: "fitness_center",
+  other: "exercise",
+};
+
+/** The icon of an activity type, or its sport's icon when the type has none of its own */
+export const activityIcon = (
+  type: string | null | undefined,
+  sport: SportKey,
+): IconKey =>
+  ICON_BY_TYPE[(type ?? "").replace(/_v\d+$/, "")] ?? ICON_BY_SPORT[sport];
 
 /** "trail_running" -> "Trail running" */
 export const activityTypeLabel = (type: string | null | undefined) =>

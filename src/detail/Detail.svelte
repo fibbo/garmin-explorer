@@ -57,7 +57,7 @@
         stroke-width="2"><path d="M15 18l-6-6 6-6" /></svg
       ></button
     >
-    <SportBadge sport={a.sport} />
+    <SportBadge sport={a.sport} type={a.type} />
     <div style="min-width:0">
       <h1>{a.name}</h1>
       <div class="sub">
@@ -169,8 +169,8 @@
     border-radius: 12px;
   }
   .dhead :global(.badge svg) {
-    width: 24px;
-    height: 24px;
+    width: 28px;
+    height: 28px;
   }
   .dhead h1 {
     font-size: 22px;
