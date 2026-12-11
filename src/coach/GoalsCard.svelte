@@ -123,7 +123,7 @@
   }
   .error {
     margin: 0;
-    color: var(--s8);
+    color: var(--bad);
     font-size: 13px;
   }
   .buttons {

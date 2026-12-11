@@ -91,7 +91,7 @@
     font-weight: 600;
   }
   .failed {
-    color: var(--s8);
+    color: var(--bad);
     font-weight: 400;
     overflow-wrap: break-word;
   }

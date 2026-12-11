@@ -179,10 +179,10 @@
     font-weight: 700;
   }
   .ok {
-    color: var(--s3);
+    color: var(--ok);
   }
   .miss {
-    color: var(--s8);
+    color: var(--bad);
   }
   .moved {
     color: var(--text-2);

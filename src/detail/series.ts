@@ -69,7 +69,7 @@ export function chartSeries(a: Activity, samples: Samples): ChartSeries[] {
       key: "hr",
       name: "Heart rate",
       unit: "bpm",
-      colorVar: "--s8",
+      colorVar: "--hr",
       values: heartRate.map((v) => v || null),
       format: rounded,
     });
@@ -82,7 +82,7 @@ export function chartSeries(a: Activity, samples: Samples): ChartSeries[] {
         key: "pace",
         name: "Pace",
         unit: paceUnit(a),
-        colorVar: "--s1",
+        colorVar: "--pace",
         invert: true,
         values: smoothed.map((v) =>
           v && v > minSpeed ? paceDistance(a) / v : null,
@@ -94,7 +94,7 @@ export function chartSeries(a: Activity, samples: Samples): ChartSeries[] {
         key: "speed",
         name: "Speed",
         unit: "km/h",
-        colorVar: "--s1",
+        colorVar: "--pace",
         values: smoothed.map((v) => (v == null ? null : v * 3.6)),
         format: (v) => v.toFixed(1),
       });
@@ -104,7 +104,7 @@ export function chartSeries(a: Activity, samples: Samples): ChartSeries[] {
       key: "alt",
       name: "Elevation",
       unit: "m",
-      colorVar: "--s6",
+      colorVar: "--elevation",
       values: altitude,
       format: rounded,
       fill: true,
@@ -114,7 +114,7 @@ export function chartSeries(a: Activity, samples: Samples): ChartSeries[] {
       key: "cad",
       name: "Cadence",
       unit: a.sport === "bike" ? "rpm" : "spm",
-      colorVar: "--s7",
+      colorVar: "--cadence",
       values: cadence.map((v) => v || null),
       format: rounded,
     });
@@ -123,7 +123,7 @@ export function chartSeries(a: Activity, samples: Samples): ChartSeries[] {
       key: "power",
       name: "Power",
       unit: "W",
-      colorVar: "--s4",
+      colorVar: "--power",
       values: smooth(power, samples.time, POWER_WINDOW),
       format: rounded,
     });
@@ -132,7 +132,7 @@ export function chartSeries(a: Activity, samples: Samples): ChartSeries[] {
       key: "temp",
       name: "Temperature",
       unit: "°C",
-      colorVar: "--s3",
+      colorVar: "--temperature",
       values: temperature,
       format: rounded,
     });
