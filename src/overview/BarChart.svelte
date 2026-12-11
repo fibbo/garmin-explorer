@@ -2,6 +2,7 @@
 <script lang="ts">
   import { niceStep } from "../format";
   import { type Sport, sportColor } from "../sports";
+  import Tooltip from "../Tooltip.svelte";
   import type { Bucket } from "./overview";
 
   let {
@@ -93,19 +94,6 @@
   });
 
   let tip = $state.raw<{ bucket: Bucket; x: number; y: number } | null>(null);
-  let tipElement = $state<HTMLElement>();
-
-  // Next to the mouse, flipped to the other side near the window edge
-  $effect(() => {
-    if (!tip || !tipElement) return;
-    const size = tipElement.getBoundingClientRect();
-    let x = tip.x + 14,
-      y = tip.y + 14;
-    if (x + size.width > innerWidth - 8) x = tip.x - size.width - 14;
-    if (y + size.height > innerHeight - 8) y = tip.y - size.height - 14;
-    tipElement.style.left = x + "px";
-    tipElement.style.top = y + "px";
-  });
 </script>
 
 <div bind:clientWidth={measuredWidth}>
@@ -156,24 +144,23 @@
 
 {#if tip}
   {@const b = tip.bucket}
-  <div class="tooltip" bind:this={tipElement}>
-    <div class="tt-h">{b.label}</div>
-    {#each sports
+  <Tooltip
+    x={tip.x}
+    y={tip.y}
+    title={b.label}
+    rows={sports
       .filter((s) => b.bySport[s.key])
-      .reverse() as sport (sport.key)}
-      <div class="tt-r">
-        <span
-          ><i class="dot" style:background={sportColor(sport.key)}
-          ></i>{sport.label}</span
-        ><b class="num">{format(b.bySport[sport.key] ?? 0)}</b>
-      </div>
-    {/each}
-    <div class="tt-r total">
-      <span>Total · {b.activities.length} activities</span><b class="num"
-        >{format(b.total)}</b
-      >
-    </div>
-  </div>
+      .reverse()
+      .map((s) => ({
+        label: s.label,
+        value: format(b.bySport[s.key] ?? 0),
+        color: sportColor(s.key),
+      }))}
+    total={{
+      label: `Total · ${b.activities.length} activities`,
+      value: format(b.total),
+    }}
+  />
 {/if}
 
 <style>
@@ -191,39 +178,5 @@
   }
   .bars .grid {
     stroke: var(--border);
-  }
-  .tooltip {
-    position: fixed;
-    z-index: 1000;
-    pointer-events: none;
-    background: var(--surface);
-    color: var(--text);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 8px 10px;
-    font-size: 12.5px;
-    box-shadow: 0 4px 16px #0000001f;
-    min-width: 120px;
-  }
-  .tt-h {
-    font-weight: 600;
-    margin-bottom: 4px;
-  }
-  .tt-r {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    justify-content: space-between;
-  }
-  .tt-r span:first-child {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    color: var(--text-2);
-  }
-  .total {
-    border-top: 1px solid var(--border);
-    margin-top: 4px;
-    padding-top: 4px;
   }
 </style>
