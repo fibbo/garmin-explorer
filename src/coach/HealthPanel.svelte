@@ -61,7 +61,7 @@
       name="Resting HR"
       dates={series.dates}
       values={series.rhr}
-      colorVar="--s8"
+      colorVar="--hr"
       format={(v) => `${Math.round(v)} bpm`}
     />
     <HealthChart
@@ -69,21 +69,21 @@
       dates={series.dates}
       values={series.hrv}
       band={{ low: series.hrvLow, high: series.hrvHigh }}
-      colorVar="--s7"
+      colorVar="--cadence"
       format={(v) => `${Math.round(v)} ms`}
     />
     <HealthChart
       name="Sleep"
       dates={series.dates}
       values={series.sleepHours}
-      colorVar="--s1"
+      colorVar="--pace"
       format={hours}
     />
     <HealthChart
       name="Training load"
       dates={series.dates}
       values={series.load}
-      colorVar="--s2"
+      colorVar="--power"
       format={(v) => String(Math.round(v))}
       bars
     />
@@ -114,10 +114,10 @@
     color: var(--muted);
   }
   .c.good {
-    color: var(--s3);
+    color: var(--ok);
   }
   .c.bad {
-    color: var(--s8);
+    color: var(--bad);
   }
   .charts {
     display: grid;

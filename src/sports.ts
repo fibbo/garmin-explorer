@@ -13,7 +13,7 @@ export const SPORTS: Sport[] = [
   {
     key: "run",
     label: "Running",
-    colorVar: "--s1",
+    colorVar: "--sport-run",
     garminTypes: [
       "running",
       "treadmill_running",
@@ -27,7 +27,7 @@ export const SPORTS: Sport[] = [
   {
     key: "bike",
     label: "Cycling",
-    colorVar: "--s2",
+    colorVar: "--sport-bike",
     garminTypes: [
       "cycling",
       "road_biking",
@@ -43,13 +43,13 @@ export const SPORTS: Sport[] = [
   {
     key: "swim",
     label: "Swimming",
-    colorVar: "--s3",
+    colorVar: "--sport-swim",
     garminTypes: ["lap_swimming", "open_water_swimming", "swimming"],
   },
   {
     key: "hike",
     label: "Hiking & walking",
-    colorVar: "--s4",
+    colorVar: "--sport-hike",
     garminTypes: [
       "hiking",
       "walking",
@@ -61,7 +61,7 @@ export const SPORTS: Sport[] = [
   {
     key: "strength",
     label: "Gym & climbing",
-    colorVar: "--s5",
+    colorVar: "--sport-strength",
     garminTypes: [
       "strength_training",
       "yoga",
@@ -74,7 +74,7 @@ export const SPORTS: Sport[] = [
       "fitness_equipment",
     ],
   },
-  { key: "other", label: "Other", colorVar: "--s-other", garminTypes: [] },
+  { key: "other", label: "Other", colorVar: "--sport-other", garminTypes: [] },
 ];
 
 const SPORT_BY_KEY = Object.fromEntries(

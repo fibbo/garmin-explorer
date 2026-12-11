@@ -20,7 +20,9 @@
         <div class="bar" title={formatDuration(z.seconds)}>
           <i
             style:width="{((z.seconds / longest) * 100).toFixed(1)}%"
-            style:background={z.zone ? `var(--z${z.zone})` : "var(--s-other)"}
+            style:background={z.zone
+              ? `var(--zone-${z.zone})`
+              : "var(--unknown)"}
           ></i>
         </div>
         <div class="tv">

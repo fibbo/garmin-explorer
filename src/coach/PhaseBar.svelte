@@ -6,7 +6,14 @@
 
   let { phases, today }: { phases: PlanPhase[]; today: Day } = $props();
 
-  const COLORS = ["--s2", "--s3", "--s7", "--s8", "--s1", "--s5"];
+  const COLORS = [
+    "--sport-bike",
+    "--sport-swim",
+    "--sport-strength",
+    "--sport-run",
+    "--sport-hike",
+    "--sport-other",
+  ];
 
   // The color comes from the place in the whole plan, so it stays when earlier phases end
   const segments = $derived(

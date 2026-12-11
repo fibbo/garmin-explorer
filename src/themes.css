@@ -1,0 +1,194 @@
+/* Theme colors: a base per light/dark mode, and one block per palette and mode. Set by data-mode and data-palette on <html>. */
+
+:root {
+  --radius: 10px;
+  --accent-soft: color-mix(in srgb, var(--accent) 15%, transparent);
+  --select: color-mix(in srgb, var(--accent) 9%, transparent);
+}
+
+:root[data-mode="light"] {
+  color-scheme: light;
+  --bg: #f5f5f4;
+  --surface: #fcfcfb;
+  --surface-2: #efefed;
+  --surface-3: #e8e8e5;
+  --border: #e0e1dc;
+  --text: #181d16;
+  --text-2: #4c5248;
+  --muted: #666c62;
+  --ok: #17985c;
+  --bad: #e0383e;
+  --unknown: #8a8f86;
+  --shadow: 0 1px 2px #0000000d, 0 2px 8px #0000000a;
+}
+
+:root[data-mode="dark"] {
+  color-scheme: dark;
+  --bg: #10120f;
+  --surface: #191b17;
+  --surface-2: #20231e;
+  --surface-3: #252924;
+  --border: #2b2f29;
+  --text: #ececea;
+  --text-2: #b9beb5;
+  --muted: #868d82;
+  --ok: #3dd68c;
+  --bad: #ff6369;
+  --unknown: #737b6f;
+  --shadow: none;
+}
+
+:root[data-mode="dark"][data-palette="periwinkle"],
+:root[data-mode="dark"] [data-palette="periwinkle"] {
+  --accent: #8f9fff;
+  --sport-run: #8f9fff;
+  --sport-bike: #ff8b5d;
+  --sport-swim: #5fc4f0;
+  --sport-hike: #3dd68c;
+  --sport-strength: #ff71d6;
+  --sport-other: #ffc46b;
+  --hr: #ff6e81;
+  --pace: #8f9fff;
+  --elevation: #4fd1c5;
+  --cadence: #c989fe;
+  --power: #ffc46b;
+  --temperature: #ff8b5d;
+  --map-highlight: #ff8b5d;
+  --zone-1: #c1caff;
+  --zone-2: #a8b4ff;
+  --zone-3: #8f9fff;
+  --zone-4: #707cc7;
+  --zone-5: #535c94;
+  --brand-top: #abb7ff;
+  --brand-bottom: #727fcc;
+}
+
+:root[data-mode="light"][data-palette="periwinkle"],
+:root[data-mode="light"] [data-palette="periwinkle"] {
+  --accent: #5560e8;
+  --sport-run: #5560e8;
+  --sport-bike: #e2601f;
+  --sport-swim: #1d8fc4;
+  --sport-hike: #17985c;
+  --sport-strength: #d23aa6;
+  --sport-other: #c98a0c;
+  --hr: #e3405a;
+  --pace: #5560e8;
+  --elevation: #0f9a8c;
+  --cadence: #9147e0;
+  --power: #c98a0c;
+  --temperature: #e2601f;
+  --map-highlight: #e2601f;
+  --zone-1: #a2a8f2;
+  --zone-2: #7a83ed;
+  --zone-3: #5560e8;
+  --zone-4: #424bb5;
+  --zone-5: #313887;
+  --brand-top: #8088ee;
+  --brand-bottom: #444dba;
+}
+
+:root[data-mode="dark"][data-palette="coral"],
+:root[data-mode="dark"] [data-palette="coral"] {
+  --accent: #c989fe;
+  --sport-run: #ff6e81;
+  --sport-bike: #ffc46b;
+  --sport-swim: #8f9fff;
+  --sport-hike: #3dd68c;
+  --sport-strength: #c989fe;
+  --sport-other: #5fc4f0;
+  --hr: #ffc46b;
+  --pace: #ff6e81;
+  --elevation: #4fd1c5;
+  --cadence: #8f9fff;
+  --power: #c989fe;
+  --temperature: #5fc4f0;
+  --map-highlight: #ffc46b;
+  --zone-1: #e1befe;
+  --zone-2: #d5a3fe;
+  --zone-3: #c989fe;
+  --zone-4: #9d6bc6;
+  --zone-5: #754f93;
+  --brand-top: #ff92a0;
+  --brand-bottom: #cc5867;
+}
+
+:root[data-mode="light"][data-palette="coral"],
+:root[data-mode="light"] [data-palette="coral"] {
+  --accent: #9147e0;
+  --sport-run: #e3405a;
+  --sport-bike: #c98a0c;
+  --sport-swim: #5560e8;
+  --sport-hike: #17985c;
+  --sport-strength: #9147e0;
+  --sport-other: #1d8fc4;
+  --hr: #c98a0c;
+  --pace: #e3405a;
+  --elevation: #0f9a8c;
+  --cadence: #5560e8;
+  --power: #9147e0;
+  --temperature: #1d8fc4;
+  --map-highlight: #c98a0c;
+  --zone-1: #c29aee;
+  --zone-2: #a96fe7;
+  --zone-3: #9147e0;
+  --zone-4: #7137af;
+  --zone-5: #542982;
+  --brand-top: #ea7083;
+  --brand-bottom: #b63348;
+}
+
+:root[data-mode="dark"][data-palette="cobalt"],
+:root[data-mode="dark"] [data-palette="cobalt"] {
+  --accent: #7b93ff;
+  --sport-run: #7b93ff;
+  --sport-bike: #e070d6;
+  --sport-swim: #5fd0e6;
+  --sport-hike: #4fd39a;
+  --sport-strength: #f5b94a;
+  --sport-other: #ff7a90;
+  --hr: #ff6e81;
+  --pace: #7b93ff;
+  --elevation: #8fe3d0;
+  --cadence: #e070d6;
+  --power: #f5b94a;
+  --temperature: #5fd0e6;
+  --map-highlight: #f5b94a;
+  --zone-1: #b6c4ff;
+  --zone-2: #98abff;
+  --zone-3: #7b93ff;
+  --zone-4: #6073c7;
+  --zone-5: #475594;
+  --brand-top: #3a5ad8;
+  --brand-bottom: #7a3f9e;
+}
+
+:root[data-mode="light"][data-palette="cobalt"],
+:root[data-mode="light"] [data-palette="cobalt"] {
+  --accent: #3355e0;
+  --sport-run: #3355e0;
+  --sport-bike: #a8379a;
+  --sport-swim: #0e8fae;
+  --sport-hike: #16864f;
+  --sport-strength: #c27f0a;
+  --sport-other: #d93a63;
+  --hr: #e3405a;
+  --pace: #3355e0;
+  --elevation: #0f9a8c;
+  --cadence: #a8379a;
+  --power: #c27f0a;
+  --temperature: #0e8fae;
+  --map-highlight: #c27f0a;
+  --zone-1: #8fa2ee;
+  --zone-2: #607ae7;
+  --zone-3: #3355e0;
+  --zone-4: #2842af;
+  --zone-5: #1e3182;
+  --brand-top: #3a5ad8;
+  --brand-bottom: #7a3f9e;
+}
+
+:root[data-mode="dark"] .leaflet-tile {
+  filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9)
+    saturate(0.6);
+}

@@ -50,7 +50,7 @@ export function createTrackMap(
     interactive: false,
   }).addTo(map);
   const highlighted = L.polyline([], {
-    color: cssVar("--s2"),
+    color: cssVar("--map-highlight"),
     weight: 5,
     opacity: 1,
     interactive: false,
@@ -65,8 +65,8 @@ export function createTrackMap(
     })
       .bindTooltip(label)
       .addTo(map);
-  endpoint(points[0], "--s6", "Start");
-  endpoint(points[points.length - 1], "--s8", "Finish");
+  const start = endpoint(points[0], "--ok", "Start");
+  const finish = endpoint(points[points.length - 1], "--bad", "Finish");
   const cursor = L.circleMarker(points[0], {
     radius: 7,
     color: "#fff",
@@ -116,7 +116,10 @@ export function createTrackMap(
     },
     applyTheme() {
       track.setStyle({ color: cssVar("--accent") });
-      highlighted.setStyle({ color: cssVar("--s2") });
+      highlighted.setStyle({ color: cssVar("--map-highlight") });
+      start.setStyle({ fillColor: cssVar("--ok") });
+      finish.setStyle({ fillColor: cssVar("--bad") });
+      cursor.setStyle({ fillColor: cssVar("--text") });
     },
   };
 }

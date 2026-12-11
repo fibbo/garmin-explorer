@@ -97,7 +97,7 @@
     gap: 8px;
   }
   .error .sync-head b {
-    color: var(--s8);
+    color: var(--bad);
   }
   .sync-close {
     border: 0;

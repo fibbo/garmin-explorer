@@ -1,5 +1,6 @@
 import "leaflet/dist/leaflet.css";
 import "uplot/dist/uPlot.min.css";
+import "./themes.css";
 import "./app.css";
 import { mount } from "svelte";
 import App from "./App.svelte";
