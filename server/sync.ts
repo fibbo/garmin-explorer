@@ -39,6 +39,9 @@ export type SyncApi = Pick<
   "activities" | "fitFiles" | "dailySummary" | "hrvDays" | "vo2maxDays"
 >;
 
+type Report = (event: SyncEvent) => void;
+type PlanOptions = Omit<Parameters<typeof runPlanStep>[2], "force">;
+
 /** "2026-10-27 11:50:41" -> ms, reading it as UTC. For the local time this gives the wall clock, like the export. */
 const asUtcMs = (s: string) => Date.parse(`${s.replace(" ", "T")}Z`);
 
@@ -92,7 +95,7 @@ function summarize(a: ApiActivity): Summary {
 const count = (n: number, one: string, many: string) =>
   `${n} ${n === 1 ? one : many}`;
 
-async function sync(out: string, report: (event: SyncEvent) => void) {
+async function sync(out: string, report: Report) {
   const key = process.env.GARMIN_API_KEY?.trim();
   if (!key)
     throw new UserError(
@@ -103,122 +106,195 @@ async function sync(out: string, report: (event: SyncEvent) => void) {
   await syncWith(await GarminApi.connect(key, status), out, report, {});
 }
 
+const dateOf = (activity: Summary) =>
+  new Date(activity.local).toISOString().slice(0, 10);
+
 /** Syncs activities and health with `api`, then runs the plan step. */
 export async function syncWith(
   api: SyncApi,
   out: string,
-  report: (event: SyncEvent) => void,
-  o: Omit<Parameters<typeof runPlanStep>[2], "force">,
+  report: Report,
+  options: PlanOptions,
 ) {
   mkdirSync(out, { recursive: true });
-  const status = (text: string) => report({ type: "status", text });
-  const known = new Map(readIndex(out).map((a) => [a.id, a]));
-  const before = JSON.stringify([...known.values()]);
+  const activities = await activitiesStep(api, out, report);
+  if (activities.changed) report({ type: "saved" });
+  const today = options.today ?? todayLocal();
+  const health = await healthStep(api, out, today, report);
+  if (health.changed) report({ type: "saved" });
+  const text = summaryText(activities, health, today);
+  const plan = await planStep(out, report, options);
+  report({
+    type: "done",
+    text:
+      plan.failure === null
+        ? text
+        : `${text}. Plan not updated: ${plan.failure}`,
+    changed: activities.changed || health.changed || plan.updated,
+  });
+}
 
+/** Refreshes the summaries, stores missing recordings and fills missing best times */
+async function activitiesStep(api: SyncApi, out: string, report: Report) {
+  const status = (text: string) => report({ type: "status", text });
+  const known = new Map(
+    readIndex(out).map((activity) => [activity.id, activity]),
+  );
+  const before = JSON.stringify([...known.values()]);
   status("Loading the activity list");
   const remote = await api.activities();
   status(
     `${count(remote.length, "activity", "activities")} on Garmin Connect, ${known.size} here`,
   );
+  const { todo, added } = mergeRemote(known, remote, out);
+  const activities = [...known.values()];
+  const recordings = await saveRecordings(api, out, activities, todo, report);
+  fillMissingBestTimes(out, activities, report);
+  writeIndex(out, activities);
+  return { added, recordings, changed: JSON.stringify(activities) !== before };
+}
 
-  // New activities, and known ones whose recording is missing from data/fit/
+/**
+ * Merges the API summaries into `known`. Returns the activities that need a
+ * recording: new ones, and known ones whose file is missing from data/fit/.
+ */
+function mergeRemote(
+  known: Map<number, Summary>,
+  remote: ApiActivity[],
+  out: string,
+) {
   const todo: [Summary, ApiActivity][] = [];
   let added = 0;
   for (const raw of remote) {
     const fresh = summarize(raw);
     const old = known.get(fresh.id);
-    if (old) {
-      // Keep what the API lacks (VO2 max, sport, recording flags) and the export's finer HR zones.
-      for (const [k, v] of Object.entries(fresh) as [
-        keyof Summary,
-        unknown,
-      ][]) {
-        if (["vo2", "track", "gps"].includes(k)) continue;
-        if (v == null || v === "" || (k === "zones" && old.zones)) continue;
-        (old as unknown as Record<string, unknown>)[k] = v;
-      }
-      if (old.track && !existsSync(fitPath(out, old.id))) todo.push([old, raw]);
-    } else {
+    if (!old) {
       known.set(fresh.id, fresh);
       todo.push([fresh, raw]);
       added++;
+    } else {
+      updateSummary(old, fresh);
+      if (old.track && !existsSync(fitPath(out, old.id))) todo.push([old, raw]);
     }
   }
+  return { todo, added };
+}
 
-  const activities = [...known.values()];
+/** Copies `fresh` into `old`. Keeps what the API lacks (VO2 max, sport, recording flags) and the export's finer HR zones. */
+function updateSummary(old: Summary, fresh: Summary) {
+  for (const [key, value] of Object.entries(fresh) as [
+    keyof Summary,
+    unknown,
+  ][]) {
+    if (["vo2", "track", "gps"].includes(key)) continue;
+    if (value == null || value === "" || (key === "zones" && old.zones))
+      continue;
+    (old as unknown as Record<string, unknown>)[key] = value;
+  }
+}
+
+/** Stores the recording of each `todo` activity. Returns how many it stored. */
+async function saveRecordings(
+  api: SyncApi,
+  out: string,
+  activities: Summary[],
+  todo: [Summary, ApiActivity][],
+  report: Report,
+) {
   let recordings = 0;
-  for (const [i, [activity, raw]] of todo.entries()) {
-    activity.track = false;
-    const path = fitPath(out, activity.id);
-    const files = existsSync(path)
-      ? [new Uint8Array(readFileSync(path))]
-      : raw.manualActivity
-        ? []
-        : await api.fitFiles(activity.id);
-    for (const data of files) {
-      const scan = scanFit(data);
-      if (saveFit(out, activity, data, scan)) {
-        activity.vo2 ||= scan?.vo2 ?? null;
-        recordings++;
-        break;
-      }
-    }
-    const date = new Date(activity.local).toISOString().slice(0, 10);
+  for (const [index, [activity, raw]] of todo.entries()) {
+    if (await saveRecording(api, out, activity, raw)) recordings++;
     report({
       type: "progress",
-      done: i + 1,
+      done: index + 1,
       total: todo.length,
-      text: `${date} ${activity.name}${activity.track ? "" : " (no recording)"}`,
+      text: `${dateOf(activity)} ${activity.name}${activity.track ? "" : " (no recording)"}`,
     });
-    if ((i + 1) % 50 === 0) writeIndex(out, activities);
+    if ((index + 1) % 50 === 0) writeIndex(out, activities);
   }
+  return recordings;
+}
+
+/** Stores the first usable .fit file of `activity`: the one in data/fit/, else the downloaded ones */
+async function saveRecording(
+  api: SyncApi,
+  out: string,
+  activity: Summary,
+  raw: ApiActivity,
+) {
+  activity.track = false;
+  const path = fitPath(out, activity.id);
+  const files = existsSync(path)
+    ? [new Uint8Array(readFileSync(path))]
+    : raw.manualActivity
+      ? []
+      : await api.fitFiles(activity.id);
+  for (const data of files) {
+    const scan = scanFit(data);
+    if (saveFit(out, activity, data, scan)) {
+      activity.vo2 ||= scan?.vo2 ?? null;
+      return true;
+    }
+  }
+  return false;
+}
+
+function fillMissingBestTimes(
+  out: string,
+  activities: Summary[],
+  report: Report,
+) {
   const missing = missingBestEfforts(activities).length;
-  if (missing) {
-    status(
-      `Computing best times for ${count(missing, "older activity", "older activities")}`,
-    );
-    fillBestEfforts(out, activities, (done, total, activity) =>
-      report({
-        type: "progress",
-        done,
-        total,
-        text: `Best times: ${new Date(activity.local).toISOString().slice(0, 10)} ${activity.name}`,
-      }),
-    );
-  }
-  writeIndex(out, activities);
-  const activitiesChanged = JSON.stringify(activities) !== before;
-  if (activitiesChanged) report({ type: "saved" });
+  if (!missing) return;
+  report({
+    type: "status",
+    text: `Computing best times for ${count(missing, "older activity", "older activities")}`,
+  });
+  fillBestEfforts(out, activities, (done, total, activity) =>
+    report({
+      type: "progress",
+      done,
+      total,
+      text: `Best times: ${dateOf(activity)} ${activity.name}`,
+    }),
+  );
+}
 
-  const today = o.today ?? todayLocal();
-  const health = await healthStep(api, out, today, report);
-  if (health.changed) report({ type: "saved" });
-
+/** What the sync did, without the plan step */
+function summaryText(
+  activities: { added: number; recordings: number; changed: boolean },
+  health: { changed: boolean; failure: string | null },
+  today: Day,
+) {
+  const { added, recordings, changed } = activities;
   const activityText = added
     ? count(added, "new activity", "new activities")
     : recordings
       ? `${count(recordings, "recording", "recordings")} downloaded`
-      : activitiesChanged
+      : changed
         ? "Activities updated"
         : null;
-  const text =
-    health.failure === null
-      ? `${activityText ?? (health.changed ? "Health data updated" : "Everything is up to date")}, health up to ${today}`
-      : `${activityText ?? "No new activities"}. Health not updated: ${health.failure}`;
+  return health.failure === null
+    ? `${activityText ?? (health.changed ? "Health data updated" : "Everything is up to date")}, health up to ${today}`
+    : `${activityText ?? "No new activities"}. Health not updated: ${health.failure}`;
+}
+
+/** Runs the plan step. A failure is returned as its message. */
+async function planStep(out: string, report: Report, options: PlanOptions) {
   let failure = "";
-  const plan = await runPlanStep(
+  const result = await runPlanStep(
     out,
-    (e) => {
-      if (e.type === "plan" && e.state === "failed") failure = e.text;
-      report(e);
+    (event) => {
+      if (event.type === "plan" && event.state === "failed")
+        failure = event.text;
+      report(event);
     },
-    { ...o, force: false },
+    { ...options, force: false },
   );
-  report({
-    type: "done",
-    text: plan === "failed" ? `${text}. Plan not updated: ${failure}` : text,
-    changed: activitiesChanged || health.changed || plan === "updated",
-  });
+  return {
+    updated: result === "updated",
+    failure: result === "failed" ? failure : null,
+  };
 }
 
 /** Syncs health. A failure is returned instead of thrown, so the sync and the plan step still go on. */
@@ -226,7 +302,7 @@ async function healthStep(
   api: SyncApi,
   out: string,
   today: Day,
-  report: (event: SyncEvent) => void,
+  report: Report,
 ): Promise<{ changed: boolean; failure: string | null }> {
   const generated = readHealth(out)?.generated;
   try {
@@ -245,7 +321,7 @@ async function healthStep(
   }
 }
 
-async function planOnly(out: string, report: (event: SyncEvent) => void) {
+async function planOnly(out: string, report: Report) {
   mkdirSync(out, { recursive: true });
   let text = "";
   const result = await runPlanStep(
