@@ -14,7 +14,8 @@ body {
   background: var(--bg);
   color: var(--text);
   font:
-    14px/1.45 system-ui,
+    14px/1.45 "Geist Variable",
+    system-ui,
     -apple-system,
     "Segoe UI",
     Roboto,
@@ -145,9 +146,10 @@ select {
   color: var(--muted);
 }
 .tile .v {
+  font-family: "Geist Mono Variable", ui-monospace, monospace;
   font-size: 22px;
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
 }
 .tile .v small {
   font-size: 13px;
