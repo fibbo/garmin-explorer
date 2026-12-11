@@ -82,6 +82,7 @@
   function onKeyDown(e: KeyboardEvent) {
     if (
       problem ||
+      e.defaultPrevented ||
       app.tab !== "activities" ||
       (e.target instanceof Element &&
         e.target.matches("input,select,textarea")) ||
