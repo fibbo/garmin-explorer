@@ -2,11 +2,18 @@
   import Chart from "./Chart.svelte";
   import { openRecording, type Recording } from "./recording.svelte";
   import TrackMap from "./TrackMap.svelte";
+  import Tooltip from "../Tooltip.svelte";
 
   let { recording: rec }: { recording: Recording } = $props();
 
   const hasTrack = $derived(rec.gpsPoints.length > 1);
   let chartsSize = $state<DOMRectReadOnly>();
+  /** Mouse over the charts, null while away or dragging to zoom */
+  let mouse = $state.raw<{ x: number; y: number } | null>(null);
+  /** Only for the mouse on a chart, not for the map or touch */
+  const tipSample = $derived(
+    mouse && rec.hover.source ? rec.hover.sample : null,
+  );
 
   $effect(() => {
     openRecording.current = rec;
@@ -49,7 +56,17 @@
         >
         <span class="cursorbar num">{rec.cursorText}</span>
       </div>
-      <div class="charts" bind:contentRect={chartsSize}>
+      <div
+        class="charts"
+        role="presentation"
+        bind:contentRect={chartsSize}
+        onpointermove={(e) =>
+          (mouse =
+            e.pointerType === "mouse" && !e.buttons
+              ? { x: e.clientX, y: e.clientY }
+              : null)}
+        onpointerleave={() => (mouse = null)}
+      >
         {#key rec.xAxis}
           {#each rec.series as series, k (series.key)}
             <Chart
@@ -64,6 +81,22 @@
     </div>
   {/if}
 </div>
+
+{#if mouse && tipSample != null}
+  <Tooltip
+    x={mouse.x}
+    y={mouse.y}
+    title={rec.cursorText}
+    rows={rec.series.map((s) => {
+      const v = s.values[tipSample];
+      return {
+        label: s.name,
+        value: v == null ? "–" : `${s.format(v)} ${s.unit}`,
+        color: `var(${s.colorVar})`,
+      };
+    })}
+  />
+{/if}
 
 <style>
   .track {
