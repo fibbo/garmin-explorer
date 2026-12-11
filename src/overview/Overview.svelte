@@ -1,4 +1,4 @@
-<!-- The overview page: totals, a bar chart per year or month, totals per sport and records. -->
+<!-- The overview page: totals, a bar chart per year or month, totals per sport, records and best times by year. -->
 <script lang="ts">
   import { formatHours, formatNumber } from "../format";
   import { SPORTS, sportColor } from "../sports";
@@ -6,6 +6,7 @@
   import type { SportKey } from "../types";
   import BarChart from "./BarChart.svelte";
   import { type Bucket, buckets, METRICS, sportRows, sum } from "./overview";
+  import BestByYear from "./BestByYear.svelte";
   import Records from "./Records.svelte";
 
   const year = $derived(app.overviewYear);
@@ -147,44 +148,49 @@
       </div>
     </div>
     <div class="two">
-      <div class="card">
-        <div class="card-h"><h2>By sport</h2></div>
-        <div class="card-b table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Sport</th><th>Count</th><th>Distance</th><th>Time</th><th
-                  >Climbing</th
-                ><th>Avg HR</th>
-              </tr>
-            </thead>
-            <tbody>
-              {#each sportRows(shown, sports) as r (r.sport.key)}
-                <tr
-                  class="click"
-                  data-g={r.sport.key}
-                  onclick={() => listSport(r.sport.key)}
-                >
-                  <td
-                    ><span class="sport"
-                      ><i class="dot" style:background={sportColor(r.sport.key)}
-                      ></i>{r.sport.label}</span
-                    ></td
-                  >
-                  <td>{r.count}</td>
-                  <td
-                    >{r.distance
-                      ? formatNumber(r.distance / 1000) + " km"
-                      : "–"}</td
-                  >
-                  <td>{formatHours(r.time)}</td>
-                  <td>{r.ascent ? formatNumber(r.ascent) + " m" : "–"}</td>
-                  <td>{r.avgHr ? Math.round(r.avgHr) : "–"}</td>
+      <div class="stack">
+        <div class="card">
+          <div class="card-h"><h2>By sport</h2></div>
+          <div class="card-b table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Sport</th><th>Count</th><th>Distance</th><th>Time</th><th
+                    >Climbing</th
+                  ><th>Avg HR</th>
                 </tr>
-              {/each}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {#each sportRows(shown, sports) as r (r.sport.key)}
+                  <tr
+                    class="click"
+                    data-g={r.sport.key}
+                    onclick={() => listSport(r.sport.key)}
+                  >
+                    <td
+                      ><span class="sport"
+                        ><i
+                          class="dot"
+                          style:background={sportColor(r.sport.key)}
+                        ></i>{r.sport.label}</span
+                      ></td
+                    >
+                    <td>{r.count}</td>
+                    <td
+                      >{r.distance
+                        ? formatNumber(r.distance / 1000) + " km"
+                        : "–"}</td
+                    >
+                    <td>{formatHours(r.time)}</td>
+                    <td>{r.ascent ? formatNumber(r.ascent) + " m" : "–"}</td>
+                    <td>{r.avgHr ? Math.round(r.avgHr) : "–"}</td>
+                  </tr>
+                {/each}
+              </tbody>
+            </table>
+          </div>
         </div>
+        <BestByYear activities={app.activities} {year} />
       </div>
       <div class="card">
         <div class="card-h"><h2>Records</h2></div>
@@ -244,6 +250,11 @@
     display: inline-flex;
     align-items: center;
     gap: 8px;
+  }
+  .stack {
+    display: grid;
+    gap: 16px;
+    min-width: 0;
   }
   .records {
     display: grid;
