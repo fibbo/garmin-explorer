@@ -15,6 +15,16 @@ interface Segment {
   distances: number[];
 }
 
+/** Whether the distance goes back, or moves too far or without time passing */
+function isBreak(timeStep: number, distanceStep: number) {
+  if (distanceStep < 0) return true;
+  if (distanceStep === 0) return false;
+  return (
+    timeStep <= 0 ||
+    distanceStep > MAX_STEP_SPEED * Math.max(timeStep, JUMP_MIN_SECONDS)
+  );
+}
+
 /** Splits the samples wherever the distance jumps, goes back or moves without time passing */
 function splitIntoSegments(
   times: number[],
@@ -22,32 +32,40 @@ function splitIntoSegments(
 ): Segment[] {
   const segments: Segment[] = [];
   let current: Segment = { times: [], distances: [] };
-  for (let sample = 0; sample < times.length; sample++) {
-    const time = times[sample];
+  times.forEach((time, sample) => {
     const distance = distances[sample];
-    if (distance == null || !isFinite(distance) || !isFinite(time)) continue;
-    const count = current.times.length;
-    if (count) {
-      const timeStep = time - current.times[count - 1];
-      const distanceStep = distance - current.distances[count - 1];
-      const isJump =
-        distanceStep > 0 &&
-        (timeStep <= 0 ||
-          distanceStep > MAX_STEP_SPEED * Math.max(timeStep, JUMP_MIN_SECONDS));
-      if (distanceStep < 0 || isJump) {
+    if (distance == null || !isFinite(distance) || !isFinite(time)) return;
+    const last = current.times.length - 1;
+    if (last >= 0) {
+      const timeStep = time - current.times[last];
+      if (isBreak(timeStep, distance - current.distances[last])) {
         segments.push(current);
         current = { times: [], distances: [] };
-      } else if (timeStep <= 0) continue;
+      } else if (timeStep <= 0) return;
     }
     current.times.push(time);
     current.distances.push(distance);
-  }
+  });
   segments.push(current);
   return segments;
 }
 
+/** Time at `distance`, which lies between samples `index` and `index + 1` */
+function timeAt(
+  { times, distances }: Segment,
+  index: number,
+  distance: number,
+) {
+  if (distances[index] === distance) return times[index];
+  if (distances[index + 1] === distance) return times[index + 1];
+  const fraction =
+    (distance - distances[index]) / (distances[index + 1] - distances[index]);
+  return times[index] + fraction * (times[index + 1] - times[index]);
+}
+
 /** Shortest time to cover `span` m in one segment, or Infinity */
-function fastestTimeOverSpan({ times, distances }: Segment, span: number) {
+function fastestTimeOverSpan(segment: Segment, span: number) {
+  const { times, distances } = segment;
   const count = distances.length;
   let bestTime = Infinity;
   if (!count || distances[count - 1] - distances[0] < span) return bestTime;
@@ -56,13 +74,7 @@ function fastestTimeOverSpan({ times, distances }: Segment, span: number) {
     const startDistance = distances[end] - span;
     if (startDistance < distances[0]) continue;
     while (start + 1 < count && distances[start + 1] <= startDistance) start++;
-    const startTime =
-      distances[start] === startDistance
-        ? times[start]
-        : times[start] +
-          ((startDistance - distances[start]) /
-            (distances[start + 1] - distances[start])) *
-            (times[start + 1] - times[start]);
+    const startTime = timeAt(segment, start, startDistance);
     bestTime = Math.min(bestTime, times[end] - startTime);
   }
   // Windows that start on a sample: end at the first point span ahead
@@ -70,13 +82,7 @@ function fastestTimeOverSpan({ times, distances }: Segment, span: number) {
     const endDistance = distances[start] + span;
     if (endDistance > distances[count - 1]) break;
     while (distances[end] < endDistance) end++;
-    const endTime =
-      distances[end] === endDistance
-        ? times[end]
-        : times[end - 1] +
-          ((endDistance - distances[end - 1]) /
-            (distances[end] - distances[end - 1])) *
-            (times[end] - times[end - 1]);
+    const endTime = timeAt(segment, end - 1, endDistance);
     bestTime = Math.min(bestTime, endTime - times[start]);
   }
   return bestTime;
