@@ -1,10 +1,11 @@
 import {
   formatDistance,
+  formatKmh,
   formatDuration,
   formatNumber,
   formatPace,
 } from "../format.ts";
-import { BEST_DISTANCES, BEST_LABELS } from "../data-format.ts";
+import { BEST, type BestSport } from "../data-format.ts";
 import type { Activity } from "../types.ts";
 
 export interface RecordEntry {
@@ -33,23 +34,33 @@ function highest(
   return best;
 }
 
-/** One entry per race distance: the run with the fastest stretch over it */
-function bestEffortEntries(activities: Activity[]): RecordEntry[] {
-  return BEST_DISTANCES.map((metres, i) => {
+const BEST_SUFFIX = { run: "", bike: " ride", hike: " hike" };
+
+/** Entries for the first `count` distances of `sport`: the activity with the fastest stretch over each */
+function bestEffortEntries(
+  activities: Activity[],
+  sport: BestSport,
+  count = BEST[sport].distances.length,
+): RecordEntry[] {
+  const { distances, labels } = BEST[sport];
+  return distances.slice(0, count).map((metres, i) => {
     const time = (a: Activity) => a.bestEfforts?.[i] ?? null;
     let best: Activity | null = null;
     for (const a of activities)
       if (
-        a.sport === "run" &&
+        a.sport === sport &&
         time(a) != null &&
         (!best || time(a)! < time(best)!)
       )
         best = a;
+    const speed = (a: Activity) =>
+      sport === "bike"
+        ? `${formatKmh(metres / time(a)!)} km/h`
+        : `${formatDuration(time(a)! / (metres / 1000))} /km`;
     return {
-      label: `Fastest ${BEST_LABELS[i].toLowerCase()}`,
+      label: `Fastest ${labels[i].toLowerCase()}${BEST_SUFFIX[sport]}`,
       activity: best,
-      value: (a: Activity) =>
-        `${formatDuration(time(a))} · ${formatDuration(time(a)! / (metres / 1000))} /km`,
+      value: (a: Activity) => `${formatDuration(time(a))} · ${speed(a)}`,
     };
   });
 }
@@ -79,17 +90,19 @@ export function records(activities: Activity[]): RecordEntry[] {
         ),
       value: (a) => formatPace(a.avgSpeed, a) + " /km",
     },
-    ...bestEffortEntries(activities),
+    ...bestEffortEntries(activities, "run"),
     {
       label: "Longest ride",
       activity: highest(activities, "distance", (a) => a.sport === "bike"),
       value: distance,
     },
+    ...bestEffortEntries(activities, "bike", 2),
     {
       label: "Longest swim",
       activity: highest(activities, "distance", (a) => a.sport === "swim"),
       value: distance,
     },
+    ...bestEffortEntries(activities, "hike", 2),
     {
       label: "Most climbing",
       activity: highest(activities, "ascent"),

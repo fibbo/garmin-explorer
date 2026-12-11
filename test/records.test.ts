@@ -59,3 +59,32 @@ test("value shows time and pace", () => {
   const e = entry([a], "Fastest 5 km");
   assert.equal(e.value(a), "21:48 · 4:22 /km");
 });
+
+test("rides and hikes get their two shortest distances", () => {
+  const ride = activity({
+    id: 7,
+    sport: "bike",
+    type: "cycling",
+    bestEfforts: [1200, 2500, 5100, null],
+  });
+  const hike = activity({
+    id: 8,
+    sport: "hike",
+    type: "hiking",
+    bestEfforts: [3000, null, null],
+  });
+  const labels = records([ride, hike]).map((r) => r.label);
+  assert.ok(labels.includes("Fastest 10 km ride"));
+  assert.ok(labels.includes("Fastest 20 km ride"));
+  assert.ok(!labels.includes("Fastest 40 km ride"));
+  assert.ok(labels.includes("Fastest 5 km hike"));
+  assert.equal(entry([ride], "Fastest 20 km ride").activity?.id, 7);
+  assert.equal(
+    entry([ride], "Fastest 10 km ride").value(ride),
+    "20:00 · 30.0 km/h",
+  );
+  assert.equal(
+    entry([hike], "Fastest 5 km hike").value(hike),
+    "50:00 · 10:00 /km",
+  );
+});

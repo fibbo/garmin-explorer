@@ -1,6 +1,6 @@
-<!-- The fastest 5 km to marathon of each year, as a table. -->
+<!-- The best times of each year over set distances, per sport, as a table. -->
 <script lang="ts">
-  import { BEST_LABELS } from "../data-format";
+  import { BEST, type BestSport } from "../data-format";
   import { formatDate, formatDuration } from "../format";
   import { openActivity } from "../state.svelte";
   import type { Activity } from "../types";
@@ -8,21 +8,43 @@
 
   let { activities, year }: { activities: Activity[]; year: string } = $props();
 
-  const table = $derived(bestByYear(activities));
+  const SPORT_LABELS: Record<BestSport, string> = {
+    run: "Run",
+    bike: "Ride",
+    hike: "Hike",
+  };
+
+  const tables = $derived(
+    (Object.keys(BEST) as BestSport[])
+      .map((sport) => ({ sport, table: bestByYear(sport, activities) }))
+      .filter((t) => t.table.rows.length),
+  );
+  let chosen = $state<BestSport>("run");
+  const shown = $derived(tables.find((t) => t.sport === chosen) ?? tables[0]);
+  const table = $derived(shown?.table);
 </script>
 
-{#if table.rows.length}
+{#if shown && table}
   <div class="card">
     <div class="card-h">
       <h2>Best times by year</h2>
-      <span class="hint">Fastest stretch in any run, stops included</span>
+      {#if tables.length > 1}
+        <div class="seg" role="group" aria-label="Sport">
+          {#each tables as t (t.sport)}<button
+              aria-pressed={t.sport === shown.sport}
+              onclick={() => (chosen = t.sport)}>{SPORT_LABELS[t.sport]}</button
+            >{/each}
+        </div>
+      {/if}
+      <span class="hint">Fastest stretch, stops included</span>
     </div>
     <div class="card-b table-wrap">
       <table>
         <thead>
           <tr>
             <th>Year</th>
-            {#each table.columns as i (i)}<th>{BEST_LABELS[i]}</th>{/each}
+            {#each table.columns as i (i)}<th>{BEST[shown.sport].labels[i]}</th
+              >{/each}
           </tr>
         </thead>
         <tbody>
@@ -53,10 +75,6 @@
 {/if}
 
 <style>
-  .hint {
-    color: var(--muted);
-    font-size: 12.5px;
-  }
   .time {
     all: unset;
     cursor: pointer;
