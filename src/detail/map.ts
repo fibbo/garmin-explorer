@@ -44,7 +44,7 @@ export function createTrackMap(
     interactive: false,
   }).addTo(map);
   const track = L.polyline(points, {
-    color: cssVar("--accent"),
+    color: cssVar("--map-track"),
     weight: 4,
     opacity: 0.95,
     interactive: false,
@@ -115,7 +115,7 @@ export function createTrackMap(
       fitTrack();
     },
     applyTheme() {
-      track.setStyle({ color: cssVar("--accent") });
+      track.setStyle({ color: cssVar("--map-track") });
       highlighted.setStyle({ color: cssVar("--map-highlight") });
       start.setStyle({ fillColor: cssVar("--ok") });
       finish.setStyle({ fillColor: cssVar("--bad") });
