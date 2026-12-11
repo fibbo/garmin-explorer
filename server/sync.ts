@@ -18,6 +18,7 @@ import {
   readIndex,
   round,
   fillBestEfforts,
+  missingBestEfforts,
   saveFit,
   UserError,
   writeIndex,
@@ -171,7 +172,13 @@ export async function syncWith(
     });
     if ((i + 1) % 50 === 0) writeIndex(out, activities);
   }
-  fillBestEfforts(out, activities);
+  const missing = missingBestEfforts(activities).length;
+  if (missing) {
+    status(
+      `Computing best times for ${count(missing, "older activity", "older activities")}`,
+    );
+    fillBestEfforts(out, activities);
+  }
   writeIndex(out, activities);
   const activitiesChanged = JSON.stringify(activities) !== before;
   if (activitiesChanged) report({ type: "saved" });

@@ -124,8 +124,18 @@ export function saveFit(
 /** Best efforts from the samples inside the activity's own time span */
 function bestOf(activity: Summary, scan: FitScan) {
   if (!scan.gps) return null;
-  const seconds = activity.elapsed ?? activity.dur;
-  const end = seconds ? activity.start + seconds * 1000 : Infinity;
+  // Without a duration, the shortest session that starts with the activity, so
+  // a later leg of a multisport file never counts
+  const seconds =
+    activity.elapsed ??
+    activity.dur ??
+    Math.min(
+      ...scan.spans
+        .filter(([s]) => Math.abs(s - activity.start) < 1000)
+        .map(([, length]) => length),
+    );
+  if (!isFinite(seconds)) return null;
+  const end = activity.start + seconds * 1000;
   const time: number[] = [],
     distance: (number | null)[] = [];
   scan.track.time.forEach((t, k) => {
@@ -136,11 +146,14 @@ function bestOf(activity: Summary, scan: FitScan) {
   return bestEfforts(time, distance);
 }
 
+/** Recorded activities whose best efforts were not computed yet */
+export const missingBestEfforts = (activities: Summary[]) =>
+  activities.filter((a) => a.track && a.best === undefined);
+
 /** Computes best efforts for recorded activities that lack them. Returns how many it filled. */
 export function fillBestEfforts(out: string, activities: Summary[]) {
   let filled = 0;
-  for (const activity of activities) {
-    if (!activity.track || activity.best !== undefined) continue;
+  for (const activity of missingBestEfforts(activities)) {
     const path = fitPath(out, activity.id);
     if (!existsSync(path)) continue;
     const scan = scanFit(new Uint8Array(readFileSync(path)));
