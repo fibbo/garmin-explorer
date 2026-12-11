@@ -3,8 +3,9 @@ import {
   formatDuration,
   formatNumber,
   formatPace,
-} from "../format";
-import type { Activity } from "../types";
+} from "../format.ts";
+import { BEST_DISTANCES, BEST_LABELS } from "../data-format.ts";
+import type { Activity } from "../types.ts";
 
 export interface RecordEntry {
   label: string;
@@ -32,6 +33,27 @@ function highest(
   return best;
 }
 
+/** One entry per race distance: the run with the fastest stretch over it */
+function bestEffortEntries(activities: Activity[]): RecordEntry[] {
+  return BEST_DISTANCES.map((metres, i) => {
+    const time = (a: Activity) => a.bestEfforts?.[i] ?? null;
+    let best: Activity | null = null;
+    for (const a of activities)
+      if (
+        a.sport === "run" &&
+        time(a) != null &&
+        (!best || time(a)! < time(best)!)
+      )
+        best = a;
+    return {
+      label: `Fastest ${BEST_LABELS[i].toLowerCase()}`,
+      activity: best,
+      value: (a: Activity) =>
+        `${formatDuration(time(a))} · ${formatDuration(time(a)! / (metres / 1000))} /km`,
+    };
+  });
+}
+
 export function records(activities: Activity[]): RecordEntry[] {
   const distance = (a: Activity) => formatDistance(a.distance, a);
   return [
@@ -57,6 +79,7 @@ export function records(activities: Activity[]): RecordEntry[] {
         ),
       value: (a) => formatPace(a.avgSpeed, a) + " /km",
     },
+    ...bestEffortEntries(activities),
     {
       label: "Longest ride",
       activity: highest(activities, "distance", (a) => a.sport === "bike"),

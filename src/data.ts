@@ -41,6 +41,7 @@ function toActivity(raw: Summary): Activity {
     steps: raw.steps ?? null,
     hrZoneSeconds: raw.zones ?? null,
     isPr: !!raw.pr,
+    bestEfforts: raw.best ?? null,
     hasRecording: !!raw.track,
   };
 }

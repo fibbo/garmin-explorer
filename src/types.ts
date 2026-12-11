@@ -53,6 +53,8 @@ export interface Activity {
   /** Seconds in each HR zone, see HrZones.seconds */
   hrZoneSeconds: number[] | null;
   isPr: boolean;
+  /** Fastest clock time per BEST_DISTANCES entry, s. null when unknown. */
+  bestEfforts: (number | null)[] | null;
   /** Whether data/fit/<id>.fit exists */
   hasRecording: boolean;
 }
