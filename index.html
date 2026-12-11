@@ -8,6 +8,28 @@
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232a78d6' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 17l5-6 4 4 4-7 5 9'/%3E%3C/svg%3E"
     />
+    <script>
+      // Applies the saved theme before the first paint. Mirrors resolveTheme in src/theme-core.ts.
+      (function () {
+        function stored(key) {
+          try {
+            return JSON.parse(localStorage.getItem("gx." + key));
+          } catch (e) {
+            return null;
+          }
+        }
+        var palette = stored("palette");
+        if (["periwinkle", "coral", "cobalt"].indexOf(palette) < 0)
+          palette = "periwinkle";
+        var mode = stored("theme");
+        if (mode !== "light" && mode !== "dark")
+          mode = matchMedia("(prefers-color-scheme: dark)").matches
+            ? "dark"
+            : "light";
+        document.documentElement.setAttribute("data-palette", palette);
+        document.documentElement.setAttribute("data-mode", mode);
+      })();
+    </script>
     <script type="module" src="/src/main.ts"></script>
   </head>
   <body></body>

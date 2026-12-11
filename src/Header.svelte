@@ -1,7 +1,8 @@
 <script lang="ts">
   import { app, goToActivity, type Tab } from "./state.svelte";
   import { startSync, sync } from "./sync.svelte";
-  import { nextTheme, theme } from "./theme.svelte";
+  import { setMode, theme } from "./theme.svelte";
+  import { MODES } from "./theme-core";
 
   let { showTabs, onSync }: { showTabs: boolean; onSync: () => void } =
     $props();
@@ -77,7 +78,8 @@
     class="icon-btn"
     id="theme"
     title="Theme: {theme.mode}"
-    onclick={nextTheme}
+    onclick={() =>
+      setMode(MODES[(MODES.indexOf(theme.mode) + 1) % MODES.length])}
   >
     {#if theme.mode === "auto"}
       <svg
