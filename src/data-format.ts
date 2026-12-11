@@ -7,6 +7,16 @@ export const DATA_VERSION = 2;
 
 type Num = number | null;
 
+/** Race distances for best efforts, m */
+export const BEST_DISTANCES = [5000, 10000, 15000, 21097.5, 42195];
+export const BEST_LABELS = [
+  "5 km",
+  "10 km",
+  "15 km",
+  "Half marathon",
+  "Marathon",
+];
+
 /** One activity in data/index.json */
 export interface Summary {
   id: number;
@@ -50,6 +60,11 @@ export interface Summary {
   teLabel: string | null;
   load: Num;
   vo2: Num;
+  /**
+   * Fastest clock time per BEST_DISTANCES entry, s. null where no stretch covers
+   * it, or for a recording without GPS. Missing when not computed yet.
+   */
+  best?: Num[] | null;
   steps: Num;
   laps: Num;
   /** Seconds below zone 1, in zones 1-5 and above zone 5 */
