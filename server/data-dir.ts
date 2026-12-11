@@ -19,7 +19,8 @@ import {
   type PlanFile,
   type Summary,
 } from "../src/data-format.ts";
-import type { FitScan } from "./fit-scan.ts";
+import { bestEfforts } from "./best-efforts.ts";
+import { type FitScan, scanFit } from "./fit-scan.ts";
 
 export const DATA_DIR = join(import.meta.dirname, "..", "data");
 
@@ -116,7 +117,37 @@ export function saveFit(
   writeAtomically(fitPath(out, activity.id), data);
   activity.track = true;
   activity.gps = scan.gps;
+  activity.best = bestOf(activity, scan);
   return true;
+}
+
+/** Best efforts from the samples inside the activity's own time span */
+function bestOf(activity: Summary, scan: FitScan) {
+  if (!scan.gps) return null;
+  const seconds = activity.elapsed ?? activity.dur;
+  const end = seconds ? activity.start + seconds * 1000 : Infinity;
+  const time: number[] = [],
+    distance: (number | null)[] = [];
+  scan.track.time.forEach((t, k) => {
+    if (t < activity.start || t > end) return;
+    time.push((t - activity.start) / 1000);
+    distance.push(scan.track.distance[k]);
+  });
+  return bestEfforts(time, distance);
+}
+
+/** Computes best efforts for recorded activities that lack them. Returns how many it filled. */
+export function fillBestEfforts(out: string, activities: Summary[]) {
+  let filled = 0;
+  for (const activity of activities) {
+    if (!activity.track || activity.best !== undefined) continue;
+    const path = fitPath(out, activity.id);
+    if (!existsSync(path)) continue;
+    const scan = scanFit(new Uint8Array(readFileSync(path)));
+    activity.best = scan ? bestOf(activity, scan) : null;
+    filled++;
+  }
+  return filled;
 }
 
 /** Rounds to `digits` decimals. Keeps null and undefined as null. */

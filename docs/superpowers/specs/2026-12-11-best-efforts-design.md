@@ -32,8 +32,9 @@ Today the app only knows "Fastest run (≥ 5 km)", which is the average pace of 
 - **Distance source:** the `distance` field of each FIT record message (the watch's own cumulative distance).
 - **Exact ends:** the window's start and end times are interpolated between samples, so a 5 km stretch is exactly 5000 m.
 - **GPS glitch checks:**
-  - A step between two samples faster than 7 m/s (2:23 /km) splits the run at that point.
+  - A step between two samples that adds more than 7 m/s (2:23 /km) held for at least 10 seconds (so more than 70 m in one step) splits the run at that point.
     No window may cross it.
+    A plain 7 m/s per-step limit split 76 real runs on single noisy steps of 7 to 9 m, so the limit looks at a 10 second minimum (builder's call after checking the real data).
   - A result faster than the men's world record for that distance is dropped.
 - **Computed on the server** while reading each FIT file during sync, stored per activity in `index.json` as best times per distance (seconds).
   Activities synced before this change get a one-time pass over their local FIT file.

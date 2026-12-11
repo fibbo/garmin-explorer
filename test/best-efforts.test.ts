@@ -77,6 +77,14 @@ test("a GPS jump splits the run", () => {
   assert.equal(best[0], null);
 });
 
+test("one noisy step of a few metres does not split the run", () => {
+  const [time, distance] = run([[4, 6000]]);
+  const noisy = distance.map((m, k) =>
+    k === 1000 ? m! + 5 : k === 1001 ? m! + 1 : m,
+  );
+  near(bestEfforts(time, noisy)[0], 1250);
+});
+
 test("a time faster than the floor is dropped", () => {
   assert.equal(bestEfforts(...run([[6.99, 6000]]))[0], null);
 });

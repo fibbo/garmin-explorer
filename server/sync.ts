@@ -17,6 +17,7 @@ import {
   readHealth,
   readIndex,
   round,
+  fillBestEfforts,
   saveFit,
   UserError,
   writeIndex,
@@ -170,6 +171,7 @@ export async function syncWith(
     });
     if ((i + 1) % 50 === 0) writeIndex(out, activities);
   }
+  fillBestEfforts(out, activities);
   writeIndex(out, activities);
   const activitiesChanged = JSON.stringify(activities) !== before;
   if (activitiesChanged) report({ type: "saved" });

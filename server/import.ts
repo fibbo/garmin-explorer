@@ -11,7 +11,14 @@ import { basename, join } from "node:path";
 import { parseArgs } from "node:util";
 import { unzipSync } from "fflate";
 import { recordingMismatch, type Summary } from "../src/data-format.ts";
-import { DATA_DIR, round, saveFit, UserError, writeIndex } from "./data-dir.ts";
+import {
+  DATA_DIR,
+  fillBestEfforts,
+  round,
+  saveFit,
+  UserError,
+  writeIndex,
+} from "./data-dir.ts";
 import { scanFit } from "./fit-scan.ts";
 
 /** A recording belongs to an activity that starts at most this far from it */
@@ -179,6 +186,7 @@ function importExport(root: string, out: string) {
       }
     }
   }
+  fillBestEfforts(out, activities);
   writeIndex(out, activities);
   console.log(
     `Done: ${scanned} .fit files scanned, ${matched}/${activities.length} activities have recordings.`,
