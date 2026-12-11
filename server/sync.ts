@@ -45,48 +45,52 @@ type PlanOptions = Omit<Parameters<typeof runPlanStep>[2], "force">;
 /** "2026-10-27 11:50:41" -> ms, reading it as UTC. For the local time this gives the wall clock, like the export. */
 const asUtcMs = (s: string) => Date.parse(`${s.replace(" ", "T")}Z`);
 
-const num = (v: unknown) => (typeof v === "number" ? v : null);
+const num = (value: unknown) => (typeof value === "number" ? value : null);
 
 /** API activity (SI units) -> the summary format of data/index.json */
-function summarize(a: ApiActivity): Summary {
-  const zones = [0, 1, 2, 3, 4, 5, 6].map((i) => num(a[`hrTimeInZone_${i}`]));
+function summarize(raw: ApiActivity): Summary {
+  const zones = [0, 1, 2, 3, 4, 5, 6].map((zone) =>
+    num(raw[`hrTimeInZone_${zone}`]),
+  );
   return {
-    id: a.activityId,
-    name: a.activityName || a.activityType.typeKey,
-    type: a.activityType.typeKey,
+    id: raw.activityId,
+    name: raw.activityName || raw.activityType.typeKey,
+    type: raw.activityType.typeKey,
     // Multisport parents have no beginTimestamp
-    start: a.beginTimestamp || asUtcMs(a.startTimeGMT),
-    local: asUtcMs(a.startTimeLocal),
-    loc: (a.locationName as string) || null,
-    dist: round(num(a.distance), 1),
-    dur: round(num(a.duration), 1),
-    mov: round(num(a.movingDuration), 1),
-    elapsed: round(num(a.elapsedDuration), 1),
-    spd: round(num(a.averageSpeed), 3),
-    maxSpd: round(num(a.maxSpeed), 3),
-    hr: num(a.averageHR),
-    maxHr: num(a.maxHR),
-    up: round(num(a.elevationGain), 1),
-    down: round(num(a.elevationLoss), 1),
-    cal: round(num(a.calories)),
+    start: raw.beginTimestamp || asUtcMs(raw.startTimeGMT),
+    local: asUtcMs(raw.startTimeLocal),
+    loc: (raw.locationName as string) || null,
+    dist: round(num(raw.distance), 1),
+    dur: round(num(raw.duration), 1),
+    mov: round(num(raw.movingDuration), 1),
+    elapsed: round(num(raw.elapsedDuration), 1),
+    spd: round(num(raw.averageSpeed), 3),
+    maxSpd: round(num(raw.maxSpeed), 3),
+    hr: num(raw.averageHR),
+    maxHr: num(raw.maxHR),
+    up: round(num(raw.elevationGain), 1),
+    down: round(num(raw.elevationLoss), 1),
+    cal: round(num(raw.calories)),
     cad:
-      num(a.averageRunningCadenceInStepsPerMinute) ||
-      num(a.averageBikingCadenceInRevPerMinute),
-    pwr: num(a.avgPower),
-    np: num(a.normPower),
-    maxPwr: num(a.maxPower),
-    te: num(a.aerobicTrainingEffect),
-    ate: num(a.anaerobicTrainingEffect),
-    teLabel: (a.trainingEffectLabel as string) ?? null,
-    load: round(num(a.activityTrainingLoad)),
+      num(raw.averageRunningCadenceInStepsPerMinute) ||
+      num(raw.averageBikingCadenceInRevPerMinute),
+    pwr: num(raw.avgPower),
+    np: num(raw.normPower),
+    maxPwr: num(raw.maxPower),
+    te: num(raw.aerobicTrainingEffect),
+    ate: num(raw.anaerobicTrainingEffect),
+    teLabel: (raw.trainingEffectLabel as string) ?? null,
+    load: round(num(raw.activityTrainingLoad)),
     vo2: null,
-    steps: num(a.steps),
-    laps: num(a.lapCount),
-    zones: zones.some((z) => z) ? zones.map((z) => Math.round(z ?? 0)) : null,
-    fav: !!a.favorite,
-    pr: !!a.pr,
-    lat: num(a.startLatitude),
-    lon: num(a.startLongitude),
+    steps: num(raw.steps),
+    laps: num(raw.lapCount),
+    zones: zones.some((seconds) => seconds)
+      ? zones.map((seconds) => Math.round(seconds ?? 0))
+      : null,
+    fav: !!raw.favorite,
+    pr: !!raw.pr,
+    lat: num(raw.startLatitude),
+    lon: num(raw.startLongitude),
     track: false,
     gps: false,
   };
