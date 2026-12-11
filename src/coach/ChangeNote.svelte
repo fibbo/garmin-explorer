@@ -66,7 +66,7 @@
     width: 28px;
     height: 28px;
     border-radius: 50%;
-    background: var(--accent);
+    background: linear-gradient(160deg, var(--brand-top), var(--brand-bottom));
     color: #fff;
     display: grid;
     place-items: center;

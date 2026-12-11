@@ -69,6 +69,8 @@ select {
   color: var(--text);
 }
 .badge {
+  --top: color-mix(in oklab, var(--c), white 25%);
+  --bottom: var(--c);
   width: 32px;
   height: 32px;
   border-radius: 8px;
@@ -76,10 +78,17 @@ select {
   place-items: center;
   color: #fff;
   flex: none;
+  background: linear-gradient(145deg, var(--top), var(--bottom));
+  box-shadow: inset 0 1px 0 #ffffff30;
+}
+:root[data-mode="dark"] .badge {
+  --top: color-mix(in oklab, var(--c), white 15%);
+  --bottom: color-mix(in oklab, var(--c), black 28%);
 }
 .badge svg {
   width: 18px;
   height: 18px;
+  filter: drop-shadow(0 0.5px 1px #0000004d);
 }
 .dot {
   width: 8px;
