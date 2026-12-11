@@ -1,4 +1,4 @@
-# Best efforts: fastest 5 km to marathon
+# Best efforts: fastest times over set distances
 
 ## Why
 
@@ -53,3 +53,16 @@ Today the app only knows "Fastest run (≥ 5 km)", which is the average pace of 
 - Exact field names and storage shape in `index.json`.
 - How the one-time pass is triggered (for example: compute when the field is missing).
 - Styling of the marked best and the highlighted row, within the existing table style.
+
+## Follow-up (decided 2026-12-11)
+
+- **Per sport:** runs 5, 10, 15 km, half marathon and marathon; rides 10, 20, 40 and 100 km; hikes 5, 10 and 20 km.
+  Each activity stores the sport its times were computed for, and an activity whose sport changed is computed again.
+- **GPS jumps are capped, not split:** each step adds at most the sport's top speed times its duration (7 m/s for runs and hikes, 25 m/s for rides).
+  A jump then adds no more than a fast step would, and runs are never cut into pieces.
+  A noisy step loses a metre or two, which can only make a time slightly slower.
+  This replaces the 70 m split rule above.
+- **Broken files:** a file that can't be read or searched gets no times and never stops a sync or import.
+- **Progress:** the one-time pass reports progress like the download step.
+- **Layout:** the year table gets a Run / Ride / Hike switch, showing only sports with times.
+  Records shows every run distance and the two shortest ride and hike distances.

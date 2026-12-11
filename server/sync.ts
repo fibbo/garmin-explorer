@@ -177,7 +177,14 @@ export async function syncWith(
     status(
       `Computing best times for ${count(missing, "older activity", "older activities")}`,
     );
-    fillBestEfforts(out, activities);
+    fillBestEfforts(out, activities, (done, total, activity) =>
+      report({
+        type: "progress",
+        done,
+        total,
+        text: `Best times: ${new Date(activity.local).toISOString().slice(0, 10)} ${activity.name}`,
+      }),
+    );
   }
   writeIndex(out, activities);
   const activitiesChanged = JSON.stringify(activities) !== before;

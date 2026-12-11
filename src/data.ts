@@ -8,11 +8,12 @@ function toActivity(raw: Summary): Activity {
   const name =
     !raw.name || raw.name === raw.type ? activityTypeLabel(raw.type) : raw.name;
   const localStart = new Date(raw.local);
+  const sport = sportOf(raw.type);
   return {
     id: raw.id,
     name,
     type: raw.type,
-    sport: sportOf(raw.type),
+    sport,
     start: raw.start,
     localStart,
     year: localStart.getUTCFullYear(),
@@ -41,7 +42,10 @@ function toActivity(raw: Summary): Activity {
     steps: raw.steps ?? null,
     hrZoneSeconds: raw.zones ?? null,
     isPr: !!raw.pr,
-    bestEfforts: raw.best ?? null,
+    bestEfforts:
+      raw.best && !Array.isArray(raw.best) && raw.best.sport === sport
+        ? raw.best.times
+        : null,
     hasRecording: !!raw.track,
   };
 }

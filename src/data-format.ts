@@ -7,15 +7,44 @@ export const DATA_VERSION = 2;
 
 type Num = number | null;
 
-/** Race distances for best efforts, m */
-export const BEST_DISTANCES = [5000, 10000, 15000, 21097.5, 42195];
-export const BEST_LABELS = [
-  "5 km",
-  "10 km",
-  "15 km",
-  "Half marathon",
-  "Marathon",
-];
+/** Sports that get best times over set distances */
+export type BestSport = "run" | "bike" | "hike";
+
+export const BEST: Record<
+  BestSport,
+  {
+    /** m */
+    distances: number[];
+    labels: string[];
+    /** Times below these are not believable, s */
+    floors: number[];
+    /** No step may add more than this speed allows, m/s */
+    maxSpeed: number;
+  }
+> = {
+  // Floors just under the men's world records
+  run: {
+    distances: [5000, 10000, 15000, 21097.5, 42195],
+    labels: ["5 km", "10 km", "15 km", "Half marathon", "Marathon"],
+    floors: [750, 1560, 2400, 3360, 7200],
+    maxSpeed: 7,
+  },
+  // 90 km/h, fast downhill
+  bike: {
+    distances: [10000, 20000, 40000, 100000],
+    labels: ["10 km", "20 km", "40 km", "100 km"],
+    floors: [400, 800, 1600, 4000],
+    maxSpeed: 25,
+  },
+  hike: {
+    distances: [5000, 10000, 20000],
+    labels: ["5 km", "10 km", "20 km"],
+    floors: [750, 1560, 3200],
+    maxSpeed: 7,
+  },
+};
+
+export const isBestSport = (sport: string): sport is BestSport => sport in BEST;
 
 /** One activity in data/index.json */
 export interface Summary {
@@ -61,10 +90,11 @@ export interface Summary {
   load: Num;
   vo2: Num;
   /**
-   * Fastest clock time per BEST_DISTANCES entry, s. null where no stretch covers
-   * it, or for a recording without GPS. Missing when not computed yet.
+   * Fastest clock time per BEST[sport] distance, s, null where no stretch
+   * covers it. `times` is null for other sports and recordings without GPS.
+   * Computed again when missing, an array (older format) or for another sport.
    */
-  best?: Num[] | null;
+  best?: { sport: string; times: Num[] | null } | Num[] | null;
   steps: Num;
   laps: Num;
   /** Seconds below zone 1, in zones 1-5 and above zone 5 */

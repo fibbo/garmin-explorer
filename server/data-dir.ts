@@ -9,6 +9,7 @@ import {
 import { dirname, join } from "node:path";
 import {
   COACH_VERSION,
+  isBestSport,
   DATA_VERSION,
   HEALTH_VERSION,
   PLAN_VERSION,
@@ -19,6 +20,7 @@ import {
   type PlanFile,
   type Summary,
 } from "../src/data-format.ts";
+import { sportOf } from "../src/sports.ts";
 import { bestEfforts } from "./best-efforts.ts";
 import { type FitScan, scanFit } from "./fit-scan.ts";
 
@@ -117,24 +119,26 @@ export function saveFit(
   writeAtomically(fitPath(out, activity.id), data);
   activity.track = true;
   activity.gps = scan.gps;
-  activity.best = bestOf(activity, scan);
+  try {
+    activity.best = bestOf(activity, scan);
+  } catch {
+    activity.best = { sport: sportOf(activity.type), times: null };
+  }
   return true;
 }
 
 /** Best efforts from the samples inside the activity's own time span */
-function bestOf(activity: Summary, scan: FitScan) {
-  if (!scan.gps) return null;
+function bestOf(activity: Summary, scan: FitScan): Summary["best"] {
+  const sport = sportOf(activity.type);
+  if (!isBestSport(sport) || !scan.gps) return { sport, times: null };
   // Without a duration, the shortest session that starts with the activity, so
   // a later leg of a multisport file never counts
-  const seconds =
-    activity.elapsed ??
-    activity.dur ??
-    Math.min(
-      ...scan.spans
-        .filter(([s]) => Math.abs(s - activity.start) < 1000)
-        .map(([, length]) => length),
-    );
-  if (!isFinite(seconds)) return null;
+  let seconds = activity.elapsed ?? activity.dur ?? Infinity;
+  if (!Number.isFinite(seconds))
+    for (const [spanStart, length] of scan.spans)
+      if (Math.abs(spanStart - activity.start) < 1000)
+        seconds = Math.min(seconds, length);
+  if (!Number.isFinite(seconds)) return { sport, times: null };
   const end = activity.start + seconds * 1000;
   const time: number[] = [],
     distance: (number | null)[] = [];
@@ -143,24 +147,43 @@ function bestOf(activity: Summary, scan: FitScan) {
     time.push((t - activity.start) / 1000);
     distance.push(scan.track.distance[k]);
   });
-  return bestEfforts(time, distance);
+  return { sport, times: bestEfforts(sport, time, distance) };
 }
 
-/** Recorded activities whose best efforts were not computed yet */
-export const missingBestEfforts = (activities: Summary[]) =>
-  activities.filter((a) => a.track && a.best === undefined);
+/** Whether the stored best efforts fit the activity's current sport and format */
+const bestIsCurrent = ({ best, type }: Summary) =>
+  !!best && !Array.isArray(best) && best.sport === sportOf(type);
 
-/** Computes best efforts for recorded activities that lack them. Returns how many it filled. */
-export function fillBestEfforts(out: string, activities: Summary[]) {
-  let filled = 0;
-  for (const activity of missingBestEfforts(activities)) {
-    const path = fitPath(out, activity.id);
-    if (!existsSync(path)) continue;
-    const scan = scanFit(new Uint8Array(readFileSync(path)));
-    activity.best = scan ? bestOf(activity, scan) : null;
-    filled++;
+/** Recorded activities whose best efforts were not computed yet, or are out of date */
+export const missingBestEfforts = (activities: Summary[]) =>
+  activities.filter((a) => a.track && !bestIsCurrent(a));
+
+/**
+ * Computes best efforts for recorded activities that lack them. A file that
+ * can't be read gets no times. Returns how many it filled.
+ */
+export function fillBestEfforts(
+  out: string,
+  activities: Summary[],
+  onProgress?: (done: number, total: number, activity: Summary) => void,
+) {
+  const todo = missingBestEfforts(activities).filter((a) =>
+    existsSync(fitPath(out, a.id)),
+  );
+  for (const [i, activity] of todo.entries()) {
+    try {
+      const scan = scanFit(
+        new Uint8Array(readFileSync(fitPath(out, activity.id))),
+      );
+      activity.best = scan
+        ? bestOf(activity, scan)
+        : { sport: sportOf(activity.type), times: null };
+    } catch {
+      activity.best = { sport: sportOf(activity.type), times: null };
+    }
+    onProgress?.(i + 1, todo.length, activity);
   }
-  return filled;
+  return todo.length;
 }
 
 /** Rounds to `digits` decimals. Keeps null and undefined as null. */

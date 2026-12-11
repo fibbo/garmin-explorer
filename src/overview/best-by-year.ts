@@ -1,4 +1,4 @@
-import { BEST_DISTANCES } from "../data-format.ts";
+import { BEST, type BestSport } from "../data-format.ts";
 import type { Activity } from "../types.ts";
 
 export interface BestCell {
@@ -8,21 +8,22 @@ export interface BestCell {
   allTime: boolean;
 }
 
-/** Best times per year and race distance, for the runs in `activities` */
-export function bestByYear(activities: Activity[]) {
+/** Best times per year and distance, for the activities of `sport` */
+export function bestByYear(sport: BestSport, activities: Activity[]) {
+  const { distances } = BEST[sport];
   const byYear = new Map<number, (BestCell | null)[]>();
   for (const a of activities) {
-    if (a.sport !== "run" || !a.bestEfforts) continue;
+    if (a.sport !== sport || !a.bestEfforts) continue;
     a.bestEfforts.forEach((seconds, i) => {
       if (seconds == null) return;
       let cells = byYear.get(a.year);
-      if (!cells) byYear.set(a.year, (cells = BEST_DISTANCES.map(() => null)));
+      if (!cells) byYear.set(a.year, (cells = distances.map(() => null)));
       if (!cells[i] || seconds < cells[i].seconds)
         cells[i] = { seconds, activity: a, allTime: false };
     });
   }
   const years = [...byYear.keys()].sort((a, b) => b - a);
-  const columns = BEST_DISTANCES.flatMap((_, i) =>
+  const columns = distances.flatMap((_, i) =>
     years.some((y) => byYear.get(y)![i]) ? [i] : [],
   );
   for (const i of columns) {
