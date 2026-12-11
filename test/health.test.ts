@@ -44,6 +44,7 @@ function load(day: Day, n: number | null): Activity {
     steps: null,
     hrZoneSeconds: null,
     isPr: false,
+    bestEfforts: null,
     hasRecording: false,
   };
 }

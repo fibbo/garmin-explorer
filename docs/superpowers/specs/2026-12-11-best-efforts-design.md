@@ -28,7 +28,8 @@ Today the app only knows "Fastest run (≥ 5 km)", which is the average pace of 
 
 - **Time counted:** the real clock time of the stretch.
   Standing still counts (decided by Philipp).
-- **Runs included:** every activity with sport `run` except `treadmill_running`, the same rule as the current "Fastest run" record.
+- **Runs included:** every activity with sport `run` whose recording has GPS.
+  This drops treadmill and indoor runs, whose distance is a watch estimate (plan-time call, shown to Philipp before execution).
 - **Distance source:** the `distance` field of each FIT record message (the watch's own cumulative distance).
 - **Exact ends:** the window's start and end times are interpolated between samples, so a 5 km stretch is exactly 5000 m.
 - **GPS glitch checks:**

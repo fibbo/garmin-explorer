@@ -1,5 +1,5 @@
-import { isSwim, paceDistance, usesPace } from "./sports";
-import type { Activity } from "./types";
+import { isSwim, paceDistance, usesPace } from "./sports.ts";
+import type { Activity } from "./types.ts";
 
 type Num = number | null | undefined;
 
