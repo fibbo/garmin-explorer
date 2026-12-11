@@ -1,8 +1,12 @@
 // The fastest stretch over each race distance in a recording.
 import { BEST_DISTANCES } from "../src/data-format.ts";
 
-/** A step faster than this is a GPS jump, m/s */
+/**
+ * A step that adds more than this speed over at least JUMP_SECONDS is a GPS
+ * jump, m/s. Single noisy steps of a few metres stay.
+ */
 const MAX_STEP_SPEED = 7;
+const JUMP_SECONDS = 10;
 /** Times below these are impossible (under the men's world records), s */
 const FLOORS = [750, 1560, 2400, 3360, 7200];
 
@@ -17,7 +21,11 @@ function segments(time: number[], distance: (number | null)[]) {
     if (n) {
       const dt = time[k] - cur.t[n - 1],
         dd = d - cur.d[n - 1];
-      if (dd < 0 || (dd > 0 && (dt <= 0 || dd / dt > MAX_STEP_SPEED))) {
+      if (
+        dd < 0 ||
+        (dd > 0 &&
+          (dt <= 0 || dd > MAX_STEP_SPEED * Math.max(dt, JUMP_SECONDS)))
+      ) {
         out.push(cur);
         cur = { t: [], d: [] };
       } else if (dt <= 0) continue;

@@ -10,6 +10,8 @@ export interface FitScan {
   spans: [number, number][];
   /** Number of records with a timestamp */
   samples: number;
+  /** Time (UTC ms) and distance (m) of each record */
+  track: { time: number[]; distance: (number | null)[] };
   gps: boolean;
   vo2: number | null;
 }
@@ -48,10 +50,13 @@ export function scanFit(data: Uint8Array): FitScan | null {
     last: number | null = null,
     samples = 0,
     gps = false;
+  const track: FitScan["track"] = { time: [], distance: [] };
   for (const r of messages.recordMesgs ?? []) {
     const t = ms(r.timestamp);
     if (t == null) continue;
     samples++;
+    track.time.push(t);
+    track.distance.push(typeof r.distance === "number" ? r.distance : null);
     first ??= t;
     last = t;
     if (!gps) {
@@ -82,6 +87,7 @@ export function scanFit(data: Uint8Array): FitScan | null {
   return {
     spans,
     samples,
+    track,
     gps,
     vo2: vo2Of(messages as Record<string, unknown>),
   };

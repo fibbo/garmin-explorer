@@ -16,7 +16,7 @@ The app maps `best` onto `Activity.bestEfforts`, and two pure functions (`record
 
 - Distances, in metres: `[5000, 10000, 15000, 21097.5, 42195]`, labels `5 km`, `10 km`, `15 km`, `Half marathon`, `Marathon`.
 - Time counted is clock time: standing still counts.
-- A step between two samples faster than 7 m/s splits the run; no window crosses it.
+- A step between two samples that adds more than 7 m/s over at least 10 s (more than 70 m in one step) splits the run; no window crosses it.
 - A result faster than the floor for its distance is dropped.
   Floors (seconds, rounded down below the men's world records): `[750, 1560, 2400, 3360, 7200]`.
 - Runs included: sport `run` with GPS.
