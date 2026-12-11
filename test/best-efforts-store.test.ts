@@ -9,7 +9,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
-import type { Summary } from "../src/data-format.ts";
+import type { Summary, SyncEvent } from "../src/data-format.ts";
 import {
   fillBestEfforts,
   fitPath,
@@ -79,6 +79,22 @@ test("a run session only uses its own span of a multisport file", () => {
   assert.ok(Math.abs(runLeg.best![0]! - 5000 / 3) < 0.2, String(runLeg.best));
 });
 
+test("a run with no duration only uses its own session, not the bike leg after it", () => {
+  const runLeg = steady(3, 5100);
+  const t = runLeg.at(-1)![0] + 1;
+  const samples = [...runLeg, ...steady(5.5, 6000, t, 5100)];
+  const data = fitFile({
+    start,
+    samples,
+    sessions: [
+      [0, t - 1],
+      [t, samples.at(-1)![0] - t],
+    ],
+  });
+  const a = store(summary({ elapsed: null, dur: null }), data);
+  assert.ok(Math.abs(a.best![0]! - 5000 / 3) < 0.2, String(a.best));
+});
+
 test("fillBestEfforts fills activities that have a recording and no best, and skips them next time", () => {
   mkdirSync(join(dir, "fit"));
   writeFileSync(fitPath(dir, 1), fitFile({ start, samples: steady(4, 6000) }));
@@ -99,6 +115,7 @@ test("sync fills best efforts for activities synced before", async () => {
   mkdirSync(join(dir, "fit"));
   writeFileSync(fitPath(dir, 1), fitFile({ start, samples: steady(4, 6000) }));
   writeIndex(dir, [summary({ name: "Run", type: "running", track: true })]);
+  const events: SyncEvent[] = [];
   await syncWith(
     {
       activities: async () => [
@@ -119,8 +136,15 @@ test("sync fills best efforts for activities synced before", async () => {
       vo2maxDays: async () => [],
     },
     dir,
-    () => {},
+    (e) => events.push(e),
     { today: "2026-12-08", bin: plan },
   );
   assert.equal(readIndex(dir)[0].best?.[0], 1250);
+  assert.ok(
+    events.some(
+      (e) =>
+        e.type === "status" &&
+        e.text === "Computing best times for 1 older activity",
+    ),
+  );
 });
