@@ -28,20 +28,21 @@ export interface HealthSeries {
 const MISSING = "–";
 const RANGE_DAYS: Record<Range, number> = { "8w": 56, "3m": 91, "1y": 365 };
 
+/** `day` and the `count - 1` days before it, newest first */
+const lastDays = (day: Day, count: number): Day[] =>
+  Array.from({ length: count }, (_, offset) => addDays(day, -offset));
+
 function loadByDay(activities: Activity[]): Map<Day, number> {
   const byDay = new Map<Day, number>();
-  for (const a of activities) {
-    const day = dayOfLocal(a.localStart.getTime());
-    byDay.set(day, (byDay.get(day) ?? 0) + (a.trainingLoad ?? 0));
+  for (const activity of activities) {
+    const day = dayOfLocal(activity.localStart.getTime());
+    byDay.set(day, (byDay.get(day) ?? 0) + (activity.trainingLoad ?? 0));
   }
   return byDay;
 }
 
-function sumLoad(byDay: Map<Day, number>, day: Day, days: number): number {
-  let sum = 0;
-  for (let i = 0; i < days; i++) sum += byDay.get(addDays(day, -i)) ?? 0;
-  return sum;
-}
+const sumLoad = (byDay: Map<Day, number>, day: Day, days: number) =>
+  lastDays(day, days).reduce((sum, date) => sum + (byDay.get(date) ?? 0), 0);
 
 /** Load of the 7 days up to `day`, and the weekly average of the 28 days up to `day` */
 export function trainingLoad(
@@ -60,7 +61,7 @@ type Field = "rhr" | "hrv" | "bbWake" | "vo2Run" | "sleep";
 function mean(values: number[]): number | null {
   return values.length === 0
     ? null
-    : values.reduce((a, b) => a + b, 0) / values.length;
+    : values.reduce((sum, value) => sum + value, 0) / values.length;
 }
 
 function meanOver(
@@ -69,12 +70,11 @@ function meanOver(
   today: Day,
   days: number,
 ): number | null {
-  const values: number[] = [];
-  for (let i = 0; i < days; i++) {
-    const v = byDate.get(addDays(today, -i))?.[field];
-    if (v != null) values.push(v);
-  }
-  return mean(values);
+  return mean(
+    lastDays(today, days)
+      .map((date) => byDate.get(date)?.[field])
+      .filter((value) => value != null),
+  );
 }
 
 /** Newest day with a value, looking back `days` days from `today` */
@@ -84,9 +84,9 @@ function latestDay(
   today: Day,
   days: number,
 ): HealthDay | null {
-  for (let i = 0; i < days; i++) {
-    const d = byDate.get(addDays(today, -i));
-    if (d && d[field] != null) return d;
+  for (const date of lastDays(today, days)) {
+    const day = byDate.get(date);
+    if (day?.[field] != null) return day;
   }
   return null;
 }
@@ -112,16 +112,17 @@ function arrow(diff: number): string {
 
 /** Steady is decided on the raw difference, then the size is rounded for display */
 function compare(
-  raw: number,
+  difference: number,
   suffix: string,
   unit: string,
   higherIsGood: boolean,
   steadyBelow = 1,
 ): { note: string; trend: Trend } {
-  if (Math.abs(raw) < steadyBelow) return { note: "→ steady", trend: "flat" };
-  const good = raw > 0 === higherIsGood;
+  if (Math.abs(difference) < steadyBelow)
+    return { note: "→ steady", trend: "flat" };
+  const good = difference > 0 === higherIsGood;
   return {
-    note: `${arrow(raw)} ${Math.round(Math.abs(raw))}${unit} ${suffix}`,
+    note: `${arrow(difference)} ${Math.round(Math.abs(difference))}${unit} ${suffix}`,
     trend: good ? "good" : "bad",
   };
 }
@@ -190,15 +191,14 @@ function sleepTile(byDate: Map<Day, HealthDay>, today: Day): Tile {
 
 function vo2Tile(byDate: Map<Day, HealthDay>, today: Day): Tile {
   const label = "VO2max (run)";
-  const dates = [...byDate.keys()].sort();
   let latest: number | null = null;
   let older: number | null = null;
   const cutoff = addDays(today, -28);
-  for (const date of dates) {
-    const v = byDate.get(date)?.vo2Run;
-    if (v == null) continue;
-    if (date <= today) latest = v;
-    if (date <= cutoff) older = v;
+  for (const date of [...byDate.keys()].sort()) {
+    const vo2 = byDate.get(date)?.vo2Run;
+    if (vo2 == null) continue;
+    if (date <= today) latest = vo2;
+    if (date <= cutoff) older = vo2;
   }
   if (latest == null) return missing("vo2Run", label, "");
   const value = String(Math.round(latest));
@@ -229,9 +229,9 @@ function loadTile(activities: Activity[], today: Day): Tile {
 /** Older files store 0 seconds of sleep for nights without data */
 function indexByDate(days: HealthDay[]): Map<Day, HealthDay> {
   return new Map(
-    days.map((d) => [
-      d.date,
-      d.sleep != null && d.sleep <= 0 ? { ...d, sleep: null } : d,
+    days.map((day) => [
+      day.date,
+      day.sleep != null && day.sleep <= 0 ? { ...day, sleep: null } : day,
     ]),
   );
 }
@@ -260,21 +260,20 @@ export function healthSeries(
 ): HealthSeries {
   const byDate = indexByDate(days);
   const byDay = loadByDay(activities);
-  const n = RANGE_DAYS[range];
-  const dates = Array.from({ length: n }, (_, i) => addDays(today, i - n + 1));
-  const pick = (f: (d: HealthDay) => number | null) =>
+  const dates = lastDays(today, RANGE_DAYS[range]).reverse();
+  const pick = (valueOf: (day: HealthDay) => number | null) =>
     dates.map((date) => {
-      const d = byDate.get(date);
-      return d ? f(d) : null;
+      const day = byDate.get(date);
+      return day ? valueOf(day) : null;
     });
   return {
     dates,
-    rhr: pick((d) => d.rhr),
-    hrv: pick((d) => d.hrv),
-    hrvLow: pick((d) => d.hrvLow),
-    hrvHigh: pick((d) => d.hrvHigh),
-    sleepHours: pick((d) =>
-      d.sleep == null ? null : Math.round((d.sleep / 3600) * 100) / 100,
+    rhr: pick((day) => day.rhr),
+    hrv: pick((day) => day.hrv),
+    hrvLow: pick((day) => day.hrvLow),
+    hrvHigh: pick((day) => day.hrvHigh),
+    sleepHours: pick((day) =>
+      day.sleep == null ? null : Math.round((day.sleep / 3600) * 100) / 100,
     ),
     load: dates.map((date) => byDay.get(date) ?? 0),
   };
