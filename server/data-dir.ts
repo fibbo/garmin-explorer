@@ -1,4 +1,4 @@
-// Reads and writes data/: index.json with the activity summaries, the .fit file of each activity, and health.json, coach.json and plan.json of the Coach tab.
+// Reads and writes data/: index.json with the activity summaries, the .fit file of each activity, and health.json, coach.json, plan.json and workouts.json of the Coach tab.
 import {
   existsSync,
   mkdirSync,
@@ -21,6 +21,8 @@ import {
   type PlanFile,
   type StoredBest,
   type Summary,
+  type WorkoutsFile,
+  WORKOUTS_VERSION,
 } from "../src/data-format.ts";
 import { sportOf } from "../src/sports.ts";
 import { bestEfforts } from "./best-efforts.ts";
@@ -108,6 +110,13 @@ export const readPlan = (out: string) =>
 
 export function writePlan(out: string, plan: PlanFile) {
   writeAtomically(join(out, "plan.json"), JSON.stringify(plan));
+}
+
+export const readWorkouts = (out: string) =>
+  readVersioned<WorkoutsFile>(join(out, "workouts.json"), WORKOUTS_VERSION);
+
+export function writeWorkouts(out: string, file: WorkoutsFile) {
+  writeAtomically(join(out, "workouts.json"), JSON.stringify(file));
 }
 
 /** Stores the .fit file of an activity and flags it in the summary. false when it has no samples. */

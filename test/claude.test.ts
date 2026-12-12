@@ -10,7 +10,12 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { before, test } from "node:test";
-import { ClaudeError, findClaude, runClaude } from "../server/claude.ts";
+import {
+  ClaudeError,
+  findClaude,
+  garminMcpConfig,
+  runClaude,
+} from "../server/claude.ts";
 
 const fixtures = join(import.meta.dirname, "fixtures");
 const OK = join(fixtures, "fake-claude-ok.ts");
@@ -87,5 +92,62 @@ test("findClaude falls back to ~/.local/bin", () => {
     assert.equal(findClaude({ PATH: "/nonexistent" }, "/nonexistent"), null);
   } finally {
     rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test("passes the MCP config and the allowed tools", async () => {
+  const config = { mcpServers: { garmin: { command: "x" } } };
+  const out = (await runClaude({
+    ...base,
+    mcp: { config, allowedTools: ["mcp__garmin__a", "mcp__garmin__b"] },
+  })) as Echo;
+  assert.equal(
+    out.argv[out.argv.indexOf("--mcp-config") + 1],
+    JSON.stringify(config),
+  );
+  assert.equal(
+    out.argv[out.argv.indexOf("--allowedTools") + 1],
+    "mcp__garmin__a,mcp__garmin__b",
+  );
+});
+
+test("without MCP there is no MCP config and no allowed tools", async () => {
+  const out = (await runClaude(base)) as Echo;
+  assert.ok(!out.argv.includes("--mcp-config"));
+  assert.ok(!out.argv.includes("--allowedTools"));
+});
+
+test("garminMcpConfig reads the garmin server from ~/.claude.json", () => {
+  const dir = mkdtempSync(join(tmpdir(), "claude-json-"));
+  try {
+    const file = join(dir, ".claude.json");
+    writeFileSync(file, '{"mcpServers":{"garmin":{"command":"x"}}}');
+    assert.deepEqual(garminMcpConfig(file), {
+      mcpServers: { garmin: { command: "x" } },
+    });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("garminMcpConfig says how to fix a missing garmin server", () => {
+  const dir = mkdtempSync(join(tmpdir(), "claude-json-"));
+  try {
+    const file = join(dir, ".claude.json");
+    const fails = () =>
+      assert.throws(
+        () => garminMcpConfig(file),
+        (e) =>
+          e instanceof ClaudeError &&
+          e.message ===
+            'The Garmin MCP server is not set up in Claude Code. Add it as "garmin" with claude mcp add --scope user.',
+      );
+    fails();
+    writeFileSync(file, "{}");
+    fails();
+    writeFileSync(file, "not json");
+    fails();
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
 });

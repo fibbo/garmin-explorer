@@ -5,7 +5,8 @@
 // Only listens on 127.0.0.1. GET /api/sync says whether a sync is running.
 // POST /api/sync starts one, unless one is running already, and streams its
 // SyncEvents as JSON lines until it ends. POST /api/sync?only=plan runs just the
-// plan update. POST /api/coach saves the notes for the coach.
+// plan update. POST /api/coach saves the notes for the coach. POST /api/workout
+// sends a planned session to the watch through Claude Code, one at a time.
 import { execFile, fork } from "node:child_process";
 import { createReadStream, type Stats, statSync } from "node:fs";
 import {
@@ -16,7 +17,16 @@ import {
 import { extname, join, normalize, sep } from "node:path";
 import { parseArgs } from "node:util";
 import type { SyncEvent } from "../src/data-format.ts";
+import { todayLocal } from "../src/days.ts";
+import {
+  ClaudeError,
+  findClaude,
+  garminMcpConfig,
+  runClaude,
+} from "./claude.ts";
 import { DATA_DIR, writeCoach } from "./data-dir.ts";
+import { WORKOUT_SCHEMA, WORKOUT_SYSTEM_PROMPT } from "./workout-prompt.ts";
+import { SendError, sendWorkout } from "./workout.ts";
 
 const ROOT = join(import.meta.dirname, "..");
 /** The page, built into dist/ by `npm run build` */
@@ -204,6 +214,70 @@ async function saveCoach(req: IncomingMessage, res: ServerResponse) {
   }
 }
 
+const WORKOUT_TOOLS = [
+  "upload_workout",
+  "schedule_workout",
+  "unschedule_workout",
+  "delete_workout",
+  "push_workout_to_device",
+  "get_devices",
+].map((tool) => `mcp__garmin__${tool}`);
+let sendingWorkout = false;
+
+async function sendToWatch(req: IncomingMessage, res: ServerResponse) {
+  if (sendingWorkout) return send(res, 409, "A workout is being sent already.");
+  sendingWorkout = true;
+  try {
+    let body: { sessionId?: unknown; travel?: unknown } | null = null;
+    try {
+      body = JSON.parse((await readBody(req)) ?? "");
+    } catch {
+      // handled below
+    }
+    const { sessionId, travel } = body ?? {};
+    if (typeof sessionId !== "string" || typeof travel !== "boolean")
+      return send(
+        res,
+        400,
+        'The body must be {"sessionId": text, "travel": true or false}',
+      );
+    console.log(`Sending session ${sessionId} to the watch`);
+    const sent = await sendWorkout({
+      out: DATA_DIR,
+      sessionId,
+      travel,
+      today: todayLocal(),
+      run: (prompt) =>
+        runClaude({
+          bin: findClaude(),
+          prompt,
+          systemPrompt: WORKOUT_SYSTEM_PROMPT,
+          schema: WORKOUT_SCHEMA,
+          timeoutMs: 180_000,
+          what: "workout",
+          mcp: { config: garminMcpConfig(), allowedTools: WORKOUT_TOOLS },
+        }),
+    });
+    console.log(`Sent session ${sessionId} as workout ${sent.workoutId}`);
+    res.writeHead(200, {
+      "Content-Type": "application/json",
+      "Cache-Control": "no-store",
+    });
+    res.end(JSON.stringify(sent));
+  } catch (error) {
+    if (error instanceof SendError || error instanceof ClaudeError) {
+      console.log(error.message);
+      send(res, error instanceof SendError ? error.status : 502, error.message);
+    } else {
+      console.error(error);
+      if (!res.headersSent) send(res, 500, "The workout could not be sent");
+      else res.end();
+    }
+  } finally {
+    sendingWorkout = false;
+  }
+}
+
 const server = createServer((req, res) => {
   const host = req.headers.host ?? "";
   if (!HOSTS.has(host)) return send(res, 403, "Forbidden");
@@ -229,6 +303,12 @@ const server = createServer((req, res) => {
     if (req.headers.origin !== `http://${host}`)
       return send(res, 403, "Not allowed");
     return saveCoach(req, res);
+  }
+  if (path === "/api/workout") {
+    if (req.method !== "POST") return send(res, 405, "Not allowed");
+    if (req.headers.origin !== `http://${host}`)
+      return send(res, 403, "Not allowed");
+    return sendToWatch(req, res);
   }
   if (req.method !== "GET" && req.method !== "HEAD")
     return send(res, 405, "Not allowed");

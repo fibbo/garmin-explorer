@@ -1,7 +1,15 @@
-// Runs Claude Code headless (`claude -p`) with no tools and returns its structured output.
+// Runs Claude Code headless (`claude -p`) with no tools, or only the MCP tools it is given,
+// and returns its structured output.
 
 import { spawn } from "node:child_process";
-import { accessSync, constants, mkdtempSync, rmSync, statSync } from "node:fs";
+import {
+  accessSync,
+  constants,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+} from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 
@@ -41,6 +49,23 @@ function lastLine(text: string): string {
   return lines.at(-1)?.trim() ?? "";
 }
 
+/** The `garmin` MCP server the user added to Claude Code, as an `--mcp-config` value. */
+export function garminMcpConfig(path = join(homedir(), ".claude.json")): {
+  mcpServers: { garmin: object };
+} {
+  let garmin: unknown;
+  try {
+    garmin = JSON.parse(readFileSync(path, "utf8"))?.mcpServers?.garmin;
+  } catch {
+    // handled below
+  }
+  if (typeof garmin !== "object" || garmin === null)
+    throw new ClaudeError(
+      'The Garmin MCP server is not set up in Claude Code. Add it as "garmin" with claude mcp add --scope user.',
+    );
+  return { mcpServers: { garmin } };
+}
+
 /** Runs Claude Code once in an empty temporary folder and returns `structured_output`. */
 export async function runClaude(o: {
   bin: string | null;
@@ -48,10 +73,13 @@ export async function runClaude(o: {
   systemPrompt: string;
   schema: object;
   timeoutMs: number;
+  /** Used in "Claude Code returned no ..." */
+  what?: string;
+  mcp?: { config: object; allowedTools: string[] };
 }): Promise<unknown> {
   if (o.bin === null)
     throw new ClaudeError(
-      "Claude Code was not found. Install it, or check that the claude command runs in a terminal. The plan is updated by running Claude Code.",
+      "Claude Code was not found. Install it, or check that the claude command runs in a terminal. The coach runs on Claude Code.",
     );
   const cwd = mkdtempSync(join(tmpdir(), "garmin-coach-"));
   try {
@@ -78,6 +106,14 @@ export async function runClaude(o: {
           "json",
           "--json-schema",
           JSON.stringify(o.schema),
+          ...(o.mcp
+            ? [
+                "--mcp-config",
+                JSON.stringify(o.mcp.config),
+                "--allowedTools",
+                o.mcp.allowedTools.join(","),
+              ]
+            : []),
         ],
         { cwd, shell: false, stdio: ["pipe", "pipe", "pipe"] },
       );
@@ -131,7 +167,7 @@ export async function runClaude(o: {
         `Claude Code failed: ${text || lastLine(stderr) || `exit code ${code}`}`,
       );
     if (result?.structured_output == null)
-      throw new ClaudeError("Claude Code returned no plan.");
+      throw new ClaudeError(`Claude Code returned no ${o.what ?? "plan"}.`);
     return result.structured_output;
   } finally {
     rmSync(cwd, { recursive: true, force: true });
