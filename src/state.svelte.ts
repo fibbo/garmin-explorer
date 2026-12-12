@@ -4,7 +4,7 @@ import type { Activity, SportKey } from "./types";
 
 export type SortKey = "date" | "date-asc" | "dist" | "dur" | "up" | "hr";
 export type OverviewMetric = "dist" | "time" | "count" | "up";
-export type Tab = "activities" | "overview" | "coach";
+export type Tab = "coach" | "overview";
 
 const SORTS: Record<SortKey, (a: Activity, b: Activity) => number> = {
   date: (a, b) => b.start - a.start,
@@ -24,7 +24,7 @@ class AppState {
     [...new Set(this.activities.map((a) => a.year))].sort((a, b) => b - a),
   );
 
-  tab = $state<Tab>("activities");
+  tab = $state<Tab>("coach");
   /** What is typed in the search box */
   search = $state("");
   /** The search words, lower case. Follows `search` with a short delay. */
@@ -34,8 +34,12 @@ class AppState {
   year = $state<string>(load("year", "all"));
   sort = $state<SortKey>(load("sort", "date"));
   selectedId = $state<number | null>(null);
-  /** On phones the open activity replaces the list */
+  /** An activity is shown instead of the coach */
   detailOpen = $state(false);
+  /** On phones the list replaces the coach */
+  listOpen = $state(false);
+  /** Where closing an activity goes */
+  returnTo = $state<"#/" | "#/list">("#/");
   /** "all" or a year */
   overviewYear = $state("all");
   overviewMetric = $state<OverviewMetric>(load("ovMetric", "dist"));
@@ -73,7 +77,11 @@ export const goToActivity = (id: number) => {
   location.hash = `#/a/${id}`;
 };
 export const goToList = () => {
-  location.hash = "#/";
+  location.hash = "#/list";
+};
+
+export const closeActivity = () => {
+  location.replace(app.returnTo);
 };
 
 /** Opens an activity, clearing the filters first if they hide it. */
