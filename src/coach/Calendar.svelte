@@ -34,80 +34,86 @@
   ><span class="part">{formatTime(t.minutes)} h</span>
 {/snippet}
 
-<div class="cal">
-  <div class="row head">
-    <div class="wk"></div>
-    {#each HEADS as h (h)}<div class="h">{h}</div>{/each}
-    <div class="tot h">Total</div>
-  </div>
-  {#each weeks as week (week.start)}
-    <div class="row">
-      <div class="wk">
-        <b>{week.label}</b>
-        <span>{dayOfMonth(week.start)} {month(week.start)}</span>
-      </div>
-      {#each week.days as day (day.date)}
-        <div
-          class="day"
-          class:rest={day.rest}
-          class:today={day.isToday}
-          style:border-left-color={day.sessions.length
-            ? sportColor(day.sessions[0].sport)
-            : undefined}
-        >
-          <div class="n">
-            <span>{dayLabel(day.date)}</span>
-            <span class="marks">
-              {#each day.sessions as s (s.id)}
-                {#if s.status === "done"}<span class="ok" title="Done">✓</span
-                  >{:else if s.status === "missed"}<span
-                    class="miss"
-                    title="Missed">✗</span
-                  >{:else if s.status === "moved" && s.movedTo}<span
-                    class="moved"
-                    title="Moved to {weekday(s.movedTo)}"
-                    >→<span class="wd"> {weekday(s.movedTo)}</span></span
-                  >{/if}
-              {/each}
-            </span>
-          </div>
-          {#each day.sessions as s, i (s.id)}
-            <button
-              class="session"
-              title={s.title}
-              onclick={() => (open = { session: s, date: day.date })}
-            >
-              <span class="t">
-                {#if i > 0}<i class="dot" style:background={sportColor(s.sport)}
-                  ></i>{/if}<span class="title">{s.title}</span
-                >{#if s.changed}<i
-                    class="changed"
-                    title="Changed in the last update"
-                  ></i>{/if}
-              </span>
-              <span class="s">{s.short}</span>
-            </button>
-          {/each}
-          {#if day.rest && hasPlan}
-            <div class="t rest-t">Rest</div>
-          {/if}
-          {#each day.extra as a (a.id)}
-            <a class="extra" href="#/a/{a.id}" title={a.name}>+ {a.name}</a>
-          {/each}
-        </div>
-      {/each}
-      <div class="tot num">
-        <div title="Planned running distance and total time">
-          {#if week.planned.minutes}{@render totals(week.planned)}{:else}–{/if}
-        </div>
-        {#if week.actual}
-          <div class="actual" title="Done: running distance and total time">
-            {@render totals(week.actual, "done ")}
-          </div>
-        {/if}
-      </div>
+<div class="cal-box">
+  <div class="cal">
+    <div class="row head">
+      <div class="wk"></div>
+      {#each HEADS as h (h)}<div class="h">{h}</div>{/each}
+      <div class="tot h">Total</div>
     </div>
-  {/each}
+    {#each weeks as week (week.start)}
+      <div class="row">
+        <div class="wk">
+          <b>{week.label}</b>
+          <span>{dayOfMonth(week.start)} {month(week.start)}</span>
+        </div>
+        {#each week.days as day (day.date)}
+          <div
+            class="day"
+            class:rest={day.rest}
+            class:today={day.isToday}
+            style:border-left-color={day.sessions.length
+              ? sportColor(day.sessions[0].sport)
+              : undefined}
+          >
+            <div class="n">
+              <span>{dayLabel(day.date)}</span>
+              <span class="marks">
+                {#each day.sessions as s (s.id)}
+                  {#if s.status === "done"}<span class="ok" title="Done">✓</span
+                    >{:else if s.status === "missed"}<span
+                      class="miss"
+                      title="Missed">✗</span
+                    >{:else if s.status === "moved" && s.movedTo}<span
+                      class="moved"
+                      title="Moved to {weekday(s.movedTo)}"
+                      >→<span class="wd"> {weekday(s.movedTo)}</span></span
+                    >{/if}
+                {/each}
+              </span>
+            </div>
+            {#each day.sessions as s, i (s.id)}
+              <button
+                class="session"
+                title={s.title}
+                onclick={() => (open = { session: s, date: day.date })}
+              >
+                <span class="t">
+                  {#if i > 0}<i
+                      class="dot"
+                      style:background={sportColor(s.sport)}
+                    ></i>{/if}<span class="title">{s.title}</span
+                  >{#if s.changed}<i
+                      class="changed"
+                      title="Changed in the last update"
+                    ></i>{/if}
+                </span>
+                <span class="s">{s.short}</span>
+              </button>
+            {/each}
+            {#if day.rest && hasPlan}
+              <div class="t rest-t">Rest</div>
+            {/if}
+            {#each day.extra as a (a.id)}
+              <a class="extra" href="#/a/{a.id}" title={a.name}>+ {a.name}</a>
+            {/each}
+          </div>
+        {/each}
+        <div class="tot num">
+          <div title="Planned running distance and total time">
+            {#if week.planned.minutes}{@render totals(
+                week.planned,
+              )}{:else}–{/if}
+          </div>
+          {#if week.actual}
+            <div class="actual" title="Done: running distance and total time">
+              {@render totals(week.actual, "done ")}
+            </div>
+          {/if}
+        </div>
+      </div>
+    {/each}
+  </div>
 </div>
 
 {#if open}
@@ -119,6 +125,9 @@
 {/if}
 
 <style>
+  .cal-box {
+    container-type: inline-size;
+  }
   .cal {
     --cols: 76px repeat(7, minmax(0, 1fr)) 84px;
     display: grid;
@@ -284,7 +293,8 @@
     display: none;
   }
 
-  @media (max-width: 760px) {
+  /* Narrow: next to the activity list or on a phone */
+  @container (max-width: 800px) {
     .row {
       grid-template-columns: repeat(7, minmax(0, 1fr));
       gap: 3px;
