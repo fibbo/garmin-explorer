@@ -245,6 +245,8 @@ export interface SentWorkout {
   /** sessionHash() of the session when it was sent */
   sessionHash: string;
   steps: string[];
+  /** Why the send failed after the upload, null when it worked */
+  error: string | null;
 }
 
 /** data/workouts.json */

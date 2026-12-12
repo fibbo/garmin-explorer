@@ -43,7 +43,11 @@
   const changed = $derived(sent && sent.sessionHash !== sessionHash(s, date));
   const sending = $derived(coach.sending === s.id);
   const sendError = $derived(
-    coach.sendError?.id === s.id ? coach.sendError.text : null,
+    coach.sendError?.id === s.id
+      ? coach.sendError.text
+      : sent?.error
+        ? `The workout could not be sent. ${sent.error}`
+        : null,
   );
 
   function sentDay(iso: string) {

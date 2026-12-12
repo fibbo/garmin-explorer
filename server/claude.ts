@@ -61,7 +61,7 @@ export function garminMcpConfig(path = join(homedir(), ".claude.json")): {
   }
   if (typeof garmin !== "object" || garmin === null)
     throw new ClaudeError(
-      'The Garmin MCP server is not set up in Claude Code. Add it as "garmin" with claude mcp add.',
+      'The Garmin MCP server is not set up in Claude Code. Add it as "garmin" with claude mcp add --scope user.',
     );
   return { mcpServers: { garmin } };
 }

@@ -27,7 +27,7 @@ The Coach tab shows your goals and notes, what changed in the plan, a calendar f
   Last week's sessions are marked as done (✓), missed (✗) or moved to another day.
   A dot marks the sessions that changed in the last update.
 - Click **Send to watch** in a session from today on to have Claude build it as a Garmin workout, schedule it and send it to your watch.
-  This needs the [Garmin MCP server](https://github.com/Taxuspt/garmin_mcp) added to Claude Code as `garmin`, and takes about a minute.
+  This needs the [Garmin MCP server](https://github.com/Taxuspt/garmin_mcp) added to Claude Code as `garmin` with `claude mcp add --scope user`, and takes about a minute.
 
 The plan update runs [Claude Code](https://claude.com/claude-code) headless, so Claude Code must be installed and logged in on this computer.
 The server looks for `claude` on the `PATH`, then in `~/.local/bin`.

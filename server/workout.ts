@@ -52,22 +52,34 @@ export async function sendWorkout(o: {
   const old = readWorkouts(o.out)?.sessions[o.sessionId] ?? null;
   const answer = (await o.run(
     buildWorkoutPrompt({ session, date, travel: o.travel, old }),
-  )) as { workoutId?: unknown; scheduledId?: unknown; steps?: unknown } | null;
+  )) as {
+    workoutId?: unknown;
+    scheduledId?: unknown;
+    steps?: unknown;
+    error?: unknown;
+  } | null;
   const steps = Array.isArray(answer?.steps)
     ? answer.steps.filter((s): s is string => typeof s === "string")
     : [];
-  if (!isId(answer?.workoutId))
-    throw new SendError(
+  const error =
+    typeof answer?.error === "string" && answer.error.trim()
+      ? answer.error.trim()
+      : null;
+  const failed = (reason: string | null) =>
+    new SendError(
       502,
-      `The workout could not be sent.${steps.length ? ` ${steps.join(" ")}` : ""}`,
+      `The workout could not be sent.${reason ? ` ${reason}` : ""}`,
     );
+  if (!isId(answer?.workoutId)) throw failed(error);
 
+  // Kept even when a later step failed, so the next send removes this workout
   const sent: SentWorkout = {
     workoutId: answer.workoutId,
     scheduledId: isId(answer.scheduledId) ? answer.scheduledId : null,
     sentAt: new Date().toISOString(),
     sessionHash: sessionHash(session, date),
     steps,
+    error,
   };
   // Read again: the file may have changed while Claude Code ran
   const file = readWorkouts(o.out) ?? {
@@ -76,5 +88,6 @@ export async function sendWorkout(o: {
   };
   file.sessions[o.sessionId] = sent;
   writeWorkouts(o.out, file);
+  if (error) throw failed(error);
   return sent;
 }

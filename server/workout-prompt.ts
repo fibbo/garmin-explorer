@@ -20,18 +20,20 @@ Order of the tool calls:
 4. get_devices, then push_workout_to_device once to the watch (not to a heart rate strap or other sensor).
 
 The answer:
-- workoutId is the id upload_workout returned. scheduledId is the calendar entry id schedule_workout returned, or null if it returned none.
+- workoutId is the id upload_workout returned, also when a later step fails. It is null only when the upload failed. scheduledId is the calendar entry id schedule_workout returned, or null if it returned none.
 - steps has one short line per step in the order the watch shows them, for example "Warm-up 10 min Z1-Z2" or "6x: 20 s strides, walk until lap".
-- If a tool call fails and you cannot finish, still answer, with workoutId null and the error in steps. Write in plain, simple English. Never use the em dash.`;
+- error is null when every step worked. Otherwise it says in one plain sentence what failed.
+- Write in plain, simple English. Never use the em dash.`;
 
 export const WORKOUT_SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["workoutId", "scheduledId", "steps"],
+  required: ["workoutId", "scheduledId", "steps", "error"],
   properties: {
     workoutId: { type: ["number", "null"] },
     scheduledId: { type: ["number", "null"] },
     steps: { type: "array", items: { type: "string" } },
+    error: { type: ["string", "null"] },
   },
 };
 

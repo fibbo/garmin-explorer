@@ -140,7 +140,7 @@ test("garminMcpConfig says how to fix a missing garmin server", () => {
         (e) =>
           e instanceof ClaudeError &&
           e.message ===
-            'The Garmin MCP server is not set up in Claude Code. Add it as "garmin" with claude mcp add.',
+            'The Garmin MCP server is not set up in Claude Code. Add it as "garmin" with claude mcp add --scope user.',
       );
     fails();
     writeFileSync(file, "{}");

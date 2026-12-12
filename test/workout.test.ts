@@ -99,6 +99,7 @@ test("a send stores the workout under the session id", async () => {
   assert.equal(sent.scheduledId, 22);
   assert.deepEqual(sent.steps, ["Run 40 min"]);
   assert.equal(sent.sessionHash, sessionHash(session("today"), TODAY));
+  assert.equal(sent.error, null);
   assert.ok(!Number.isNaN(Date.parse(sent.sentAt)));
   assert.deepEqual(readWorkouts(out)?.sessions.today, sent);
 });
@@ -131,4 +132,26 @@ test("an answer without a workout id is rejected", async () => {
   );
   assert.equal(readWorkouts(out), null);
   assert.throws(() => readFileSync(join(out, "workouts.json")));
+});
+
+test("a send that fails after the upload is kept, so a resend removes it", async () => {
+  await assert.rejects(
+    send(
+      "today",
+      answer({
+        workoutId: 11,
+        scheduledId: null,
+        steps: [],
+        error: "The push failed.",
+      }),
+    ),
+    (e) =>
+      e instanceof SendError &&
+      e.status === 502 &&
+      e.message.includes("The push failed."),
+  );
+  assert.equal(readWorkouts(out)?.sessions.today.error, "The push failed.");
+  await send("today");
+  assert.match(prompts[1], /delete_workout[^\n]*11/);
+  assert.equal(readWorkouts(out)?.sessions.today.error, null);
 });
