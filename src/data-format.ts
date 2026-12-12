@@ -234,6 +234,26 @@ export interface PlanFile extends PlanDraft {
   changed: string[];
 }
 
+export const WORKOUTS_VERSION = 1;
+
+/** A session sent to the watch as a Garmin workout */
+export interface SentWorkout {
+  workoutId: number;
+  scheduledId: number | null;
+  /** ISO 8601 */
+  sentAt: string;
+  /** sessionHash() of the session when it was sent */
+  sessionHash: string;
+  steps: string[];
+}
+
+/** data/workouts.json */
+export interface WorkoutsFile {
+  version: number;
+  /** By session id */
+  sessions: Record<string, SentWorkout>;
+}
+
 /**
  * How badly a recording fits an activity: the difference in start time plus
  * the difference in duration, both in seconds.
