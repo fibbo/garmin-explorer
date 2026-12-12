@@ -92,6 +92,7 @@
     if (
       problem ||
       e.defaultPrevented ||
+      document.querySelector("dialog[open]") ||
       app.tab !== "coach" ||
       (e.target instanceof Element &&
         e.target.matches("input,select,textarea")) ||
