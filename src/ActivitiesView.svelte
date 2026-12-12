@@ -1,9 +1,11 @@
 <script lang="ts">
+  import Coach from "./coach/Coach.svelte";
   import Detail from "./detail/Detail.svelte";
   import Sidebar from "./Sidebar.svelte";
   import { app } from "./state.svelte";
 
-  let { hidden }: { hidden: boolean } = $props();
+  let { hidden, onChange }: { hidden: boolean; onChange: () => void } =
+    $props();
 
   let detailPane: HTMLElement;
   const activity = $derived(
@@ -12,6 +14,7 @@
 
   $effect(() => {
     void app.selectedId;
+    void app.detailOpen;
     detailPane.scrollTop = 0;
   });
 </script>
@@ -19,12 +22,12 @@
 <main class="view split" class:detail-open={app.detailOpen} {hidden}>
   <aside class="sidebar"><Sidebar /></aside>
   <section class="detail" id="detail" bind:this={detailPane}>
-    {#if activity}
+    {#if app.detailOpen && activity}
       {#key activity.id}
         <Detail {activity} />
       {/key}
-    {:else if app.selectedId != null}
-      <div class="empty">Select an activity on the left.</div>
+    {:else}
+      <Coach {onChange} />
     {/if}
   </section>
 </main>

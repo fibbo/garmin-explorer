@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { app, goToActivity, type Tab } from "./state.svelte";
+  import { app, type Tab } from "./state.svelte";
   import { startSync, sync } from "./sync.svelte";
   import { theme } from "./theme.svelte";
   import ThemeMenu from "./ThemeMenu.svelte";
@@ -16,10 +16,7 @@
   }
 
   function openTab(tab: Tab) {
-    if (tab === "overview") location.hash = "#/overview";
-    else if (tab === "coach") location.hash = "#/coach";
-    else if (app.selectedId) goToActivity(app.selectedId);
-    else location.hash = "#/";
+    location.hash = tab === "overview" ? "#/overview" : "#/";
   }
 </script>
 
@@ -43,20 +40,14 @@
     <button
       class="tab"
       role="tab"
-      aria-selected={app.tab === "activities"}
-      onclick={() => openTab("activities")}>Activities</button
+      aria-selected={app.tab === "coach"}
+      onclick={() => openTab("coach")}>Coach</button
     >
     <button
       class="tab"
       role="tab"
       aria-selected={app.tab === "overview"}
       onclick={() => openTab("overview")}>Overview</button
-    >
-    <button
-      class="tab"
-      role="tab"
-      aria-selected={app.tab === "coach"}
-      onclick={() => openTab("coach")}>Coach</button
     >
   </div>
   <div class="spacer"></div>
@@ -221,7 +212,7 @@
     .tab {
       padding: 6px 10px;
     }
-    /* Make room for the three tabs: the button shows only its icon */
+    /* Make room for the tabs: the button shows only its icon */
     #sync span {
       display: none;
     }

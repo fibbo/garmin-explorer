@@ -1,13 +1,13 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import ActivitiesView from "./ActivitiesView.svelte";
-  import Coach from "./coach/Coach.svelte";
   import { loadCoachData } from "./coach/coach-data.svelte";
   import { DataError, loadActivities, NO_DATA_HELP } from "./data";
   import { openRecording } from "./detail/recording.svelte";
   import Header from "./Header.svelte";
   import Overview from "./overview/Overview.svelte";
-  import { app, stepThroughList } from "./state.svelte";
+  import { canonicalHash, parseRoute } from "./route";
+  import { app, closeActivity, stepThroughList } from "./state.svelte";
   import { save } from "./storage";
   import { initSync } from "./sync.svelte";
   import SyncPanel from "./SyncPanel.svelte";
@@ -54,36 +54,33 @@
     if (!hadActivities) route();
   }
 
-  // Routes: #/ (list), #/a/<activityId> (activity), #/overview, #/coach
   function route() {
     if (!loaded || problem) return;
-    const hash = location.hash;
-    if (hash.startsWith("#/overview")) {
+    const canonical = canonicalHash(location.hash);
+    if (canonical) history.replaceState(null, "", canonical);
+    const to = parseRoute(location.hash);
+    if (to.kind === "overview") {
       app.tab = "overview";
       return;
     }
-    if (hash.startsWith("#/coach")) {
-      app.tab = "coach";
-      return;
-    }
-    app.tab = "activities";
-    const match = hash.match(/^#\/a\/(\d+)/);
-    if (match) {
-      app.selectedId = Number(match[1]);
-      app.detailOpen = app.byId.has(app.selectedId);
+    app.tab = "coach";
+    if (to.kind === "activity") {
+      app.listOpen = false;
+      app.selectedId = to.id;
+      app.detailOpen = app.byId.has(to.id);
       return;
     }
     app.detailOpen = false;
-    // On wide screens, open the first activity next to the list
-    if (!app.selectedId && app.listed.length && innerWidth > 760)
-      app.selectedId = app.listed[0].id;
+    app.selectedId = null;
+    app.listOpen = to.kind === "list";
+    app.returnTo = to.kind === "list" ? "#/list" : "#/";
   }
 
   function onKeyDown(e: KeyboardEvent) {
     if (
       problem ||
       e.defaultPrevented ||
-      app.tab !== "activities" ||
+      app.tab !== "coach" ||
       (e.target instanceof Element &&
         e.target.matches("input,select,textarea")) ||
       e.metaKey ||
@@ -98,6 +95,7 @@
       stepThroughList(-1);
     } else if (e.key === "Escape") {
       if (openRecording.current?.zoom) openRecording.current.resetZoom();
+      else if (app.detailOpen) closeActivity();
     } else if (e.key === "/") {
       e.preventDefault();
       document.querySelector<HTMLInputElement>("#q")?.focus();
@@ -126,10 +124,8 @@
     </div>
   </main>
 {:else if loaded}
-  <ActivitiesView hidden={app.tab !== "activities"} />
+  <ActivitiesView hidden={app.tab !== "coach"} onChange={load} />
   {#if app.tab === "overview"}
     <Overview />
-  {:else if app.tab === "coach"}
-    <Coach onChange={load} />
   {/if}
 {/if}
