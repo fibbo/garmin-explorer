@@ -2,10 +2,15 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import type { PlanSession } from "../data-format";
+  import { todayLocal } from "../days";
   import { MONTHS, WEEKDAYS } from "../format";
   import SportBadge from "../SportBadge.svelte";
   import { SPORTS } from "../sports";
   import { app } from "../state.svelte";
+  import { load, save } from "../storage";
+  import { sync } from "../sync.svelte";
+  import { canSend, sessionHash } from "../workouts";
+  import { coach, sendToWatch } from "./coach-data.svelte";
 
   let {
     session: s,
@@ -31,6 +36,20 @@
   const activities = $derived(
     s.activityIds.map((id) => ({ id, name: app.byId.get(id)?.name ?? id })),
   );
+
+  let travel = $state(load("send-travel", true));
+  const sendable = $derived(canSend(s, date, todayLocal()));
+  const sent = $derived(coach.workouts[s.id] ?? null);
+  const changed = $derived(sent && sent.sessionHash !== sessionHash(s, date));
+  const sending = $derived(coach.sending === s.id);
+  const sendError = $derived(
+    coach.sendError?.id === s.id ? coach.sendError.text : null,
+  );
+
+  function sentDay(iso: string) {
+    const d = new Date(iso);
+    return `${d.getDate()} ${MONTHS[d.getMonth()]}`;
+  }
 
   function formatDay(day: string) {
     const d = new Date(`${day}T00:00:00Z`);
@@ -90,6 +109,53 @@
         {#each activities as a (a.id)}
           <a href="#/a/{a.id}">{a.name}</a>
         {/each}
+      </div>
+    {/if}
+    {#if sendable || sent}
+      <div class="watch">
+        {#if sendError}
+          <p class="error">{sendError}</p>
+        {:else if sent && changed}
+          <p class="state">Changed since it was sent</p>
+        {:else if sent}
+          <p class="state">On the watch since {sentDay(sent.sentAt)}</p>
+          {#if sent.steps.length}
+            <ol>
+              {#each sent.steps as step, i (i)}<li>{step}</li>{/each}
+            </ol>
+          {/if}
+        {/if}
+        {#if sendable}
+          <label class="travel">
+            <input
+              type="checkbox"
+              bind:checked={travel}
+              onchange={() => save("send-travel", travel)}
+              disabled={sending}
+            />
+            Start with an open warm-up (ends on lap)
+          </label>
+          <div>
+            <button
+              class="icon-btn"
+              onclick={() => sendToWatch(s.id, travel)}
+              disabled={!sync.available || coach.sending !== null}
+              title={coach.sending !== null && !sending
+                ? "Another session is being sent"
+                : undefined}
+            >
+              {#if sending}
+                Sending... (about a minute)
+              {:else if sendError}
+                Try again
+              {:else if sent}
+                Send again
+              {:else}
+                Send to watch
+              {/if}
+            </button>
+          </div>
+        {/if}
       </div>
     {/if}
   </div>
@@ -191,5 +257,46 @@
   }
   .done a:hover {
     text-decoration: underline;
+  }
+  .watch {
+    display: grid;
+    gap: 8px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+  }
+  .watch p {
+    margin: 0;
+    font-size: 13px;
+  }
+  .state {
+    color: var(--muted);
+  }
+  .error {
+    color: var(--bad);
+    overflow-wrap: break-word;
+  }
+  ol {
+    margin: 0;
+    padding-left: 20px;
+    color: var(--text-2);
+  }
+  .travel {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-2);
+    cursor: pointer;
+  }
+  .travel input {
+    margin: 0;
+    accent-color: var(--accent);
+  }
+  .icon-btn:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+  .icon-btn:disabled:hover {
+    background: var(--surface);
+    color: var(--text-2);
   }
 </style>

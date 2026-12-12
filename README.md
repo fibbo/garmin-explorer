@@ -26,6 +26,8 @@ The Coach tab shows your goals and notes, what changed in the plan, a calendar f
   On past days, it links to the activity you did.
   Last week's sessions are marked as done (✓), missed (✗) or moved to another day.
   A dot marks the sessions that changed in the last update.
+- Click **Send to watch** in a session from today on to have Claude build it as a Garmin workout, schedule it and send it to your watch.
+  This needs the [Garmin MCP server](https://github.com/Taxuspt/garmin_mcp) added to Claude Code as `garmin`, and takes about a minute.
 
 The plan update runs [Claude Code](https://claude.com/claude-code) headless, so Claude Code must be installed and logged in on this computer.
 The server looks for `claude` on the `PATH`, then in `~/.local/bin`.
@@ -105,7 +107,7 @@ npm test        # run the tests in test/
     `recording.svelte.ts` keeps the map (`TrackMap.svelte`) and the charts (`Chart.svelte`) in sync.
   - `overview/` - overview page: totals, bar chart, records
   - `coach/` - the coach: goals and notes, what changed, the calendar (`calendar.ts`), the phases, and health tiles and charts (`health.ts`).
-    `coach-data.svelte.ts` loads the coach files from `data/` and saves the notes.
+    `coach-data.svelte.ts` loads the coach files from `data/`, saves the notes and sends sessions to the watch.
 - `server/`
   - `serve.ts` - serves `dist/` and `data/` on 127.0.0.1 and runs the sync when the page asks
   - `sync.ts` - Garmin Connect Personal API → `data/`, then the plan update
@@ -113,7 +115,8 @@ npm test        # run the tests in test/
   - `coach.ts` - asks Claude Code for an updated plan → `data/plan.json`
   - `coach-prompt.ts` - the coach's instructions and the data sent to Claude
   - `plan-check.ts` - checks the plan Claude returns, keeps past days safe and works out what changed
-  - `claude.ts` - runs Claude Code headless with no tools
+  - `claude.ts` - runs Claude Code headless with no tools, or only the Garmin MCP tools it is given
+  - `workout.ts`, `workout-prompt.ts` - send a planned session to the watch as a Garmin workout → `data/workouts.json`
   - `import.ts` - Garmin data export → `data/`
   - `garmin-api.ts` - Personal API client
   - `fit-scan.ts` - reads start times, sessions and VO2 max from a `.fit` file
@@ -122,6 +125,7 @@ npm test        # run the tests in test/
 - `data/health.json` - one entry of health values per day
 - `data/coach.json` - your goals and notes for the coach
 - `data/plan.json` - the training plan, with Claude's note on what changed and the season phases
+- `data/workouts.json` - the sessions sent to the watch, with their Garmin workout ids
 - `data/fit/<activityId>.fit` - the original recording of each activity, decoded in the browser at full resolution when the activity is opened.
   The activities of a multisport race (e.g. a triathlon) share one file, and each shows its own session of it.
 - `test/` - tests for the server and the app logic, run with `node --test`
