@@ -1,4 +1,4 @@
-<!-- The Coach tab: goals and notes, what changed in the plan, the next 4 weeks and health. -->
+<!-- The coach, shown next to the list when no activity is open: goals and notes, what changed in the plan, the next 4 weeks and health. -->
 <script lang="ts">
   import { todayLocal } from "../days";
   import { app } from "../state.svelte";
@@ -16,7 +16,7 @@
   const weeks = $derived(buildCalendar(coach.plan, app.activities, today));
 </script>
 
-<main class="view co">
+<div class="co">
   <div class="co-inner">
     <div class="co-top">
       <GoalsCard {onChange} />
@@ -33,12 +33,9 @@
     </div>
     <HealthPanel {today} />
   </div>
-</main>
+</div>
 
 <style>
-  .co {
-    overflow-y: auto;
-  }
   .co-inner {
     max-width: 1180px;
     margin: 0 auto;
