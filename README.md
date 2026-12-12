@@ -95,7 +95,7 @@ npm test        # run the tests in test/
     It loads with the first recording, as the SDK is large.
   - `Header.svelte`, `SyncPanel.svelte`, `sync.svelte.ts` - the top bar, and the Sync button with its progress panel
   - `theme.svelte.ts` - the light, dark and auto theme switch
-  - `ActivitiesView.svelte`, `Sidebar.svelte` - the activities page: filters and list on the left, the open activity on the right
+  - `ActivitiesView.svelte`, `Sidebar.svelte` - the main page: filters and list on the left, and on the right the open activity or, with none open, the coach
   - `sports.ts`, `SportBadge.svelte` - sport groups, icons and per-sport rules (pace or speed, cadence per leg)
   - `format.ts` - number, duration, distance, pace and date formatting
   - `days.ts` - local calendar dates as `YYYY-MM-DD`, shared with `server/`
@@ -104,7 +104,7 @@ npm test        # run the tests in test/
   - `detail/` - activity page: summary, laps, HR zones, and the recording.
     `recording.svelte.ts` keeps the map (`TrackMap.svelte`) and the charts (`Chart.svelte`) in sync.
   - `overview/` - overview page: totals, bar chart, records
-  - `coach/` - Coach tab: goals and notes, what changed, the calendar (`calendar.ts`), the phases, and health tiles and charts (`health.ts`).
+  - `coach/` - the coach: goals and notes, what changed, the calendar (`calendar.ts`), the phases, and health tiles and charts (`health.ts`).
     `coach-data.svelte.ts` loads the coach files from `data/` and saves the notes.
 - `server/`
   - `serve.ts` - serves `dist/` and `data/` on 127.0.0.1 and runs the sync when the page asks
