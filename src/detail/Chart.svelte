@@ -83,11 +83,14 @@
 
   // Follow the cursor of the other charts and the map
   $effect(() => {
-    const p = rec.cursorIndex;
+    const point = rec.cursorIndex;
+    const [first, last] = rec.visible;
     if (rec.hover.source === plot) return;
+    // Hide the cursor when the point is outside the zoom, so it doesn't stick to an edge
+    const shown = point != null && point >= first && point <= last;
     plot.setCursor(
       {
-        left: p == null ? -10 : plot.valToPos(rec.axis.plotX[p], "x"),
+        left: shown ? plot.valToPos(rec.axis.plotX[point], "x") : -10,
         top: 0,
       },
       false,
