@@ -19,7 +19,12 @@
   });
 </script>
 
-<main class="view split" class:detail-open={app.detailOpen} {hidden}>
+<main
+  class="view split"
+  class:detail-open={app.detailOpen}
+  class:list-open={app.listOpen}
+  {hidden}
+>
   <aside class="sidebar"><Sidebar /></aside>
   <section class="detail" id="detail" bind:this={detailPane}>
     {#if app.detailOpen && activity}
@@ -55,14 +60,14 @@
       width: 100%;
       border-right: 0;
     }
-    .detail {
+    .sidebar {
       display: none;
     }
-    .detail-open .sidebar {
-      display: none;
+    .list-open .sidebar {
+      display: flex;
     }
-    .detail-open .detail {
-      display: block;
+    .list-open .detail {
+      display: none;
     }
   }
 </style>

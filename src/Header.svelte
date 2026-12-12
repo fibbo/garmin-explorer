@@ -51,6 +51,27 @@
     >
   </div>
   <div class="spacer"></div>
+  {#if showTabs && app.tab === "coach"}
+    <button
+      class="icon-btn"
+      id="list-btn"
+      title="Activities"
+      aria-pressed={app.listOpen}
+      onclick={() => (location.hash = app.listOpen ? "#/" : "#/list")}
+    >
+      <svg
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        ><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" /></svg
+      >
+    </button>
+  {/if}
   {#if sync.available}
     <button
       class="icon-btn"
@@ -185,6 +206,13 @@
   .spacer {
     flex: 1;
   }
+  #list-btn {
+    display: none;
+  }
+  #list-btn[aria-pressed="true"] {
+    background: var(--surface-2);
+    color: var(--text);
+  }
   #sync[aria-busy="true"] svg {
     animation: spin 1s linear infinite;
   }
@@ -211,6 +239,9 @@
     }
     .tab {
       padding: 6px 10px;
+    }
+    #list-btn {
+      display: inline-flex;
     }
     /* Make room for the tabs: the button shows only its icon */
     #sync span {
