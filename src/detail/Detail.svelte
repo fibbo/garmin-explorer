@@ -2,7 +2,7 @@
   import { loadTrack } from "../data";
   import { formatDate, formatTime } from "../format";
   import SportBadge from "../SportBadge.svelte";
-  import { app, stepThroughList } from "../state.svelte";
+  import { app, closeActivity, stepThroughList } from "../state.svelte";
   import type { Activity, Track } from "../types";
   import Laps from "./Laps.svelte";
   import RecordingView from "./RecordingView.svelte";
@@ -38,16 +38,11 @@
       current = false;
     };
   });
-
-  function back() {
-    app.detailOpen = false;
-    history.replaceState(null, "", "#/");
-  }
 </script>
 
 <div class="detail-inner">
   <div class="dhead">
-    <button class="icon-btn back" id="back" title="Back to list" onclick={back}
+    <button class="icon-btn back" id="back" title="Back" onclick={closeActivity}
       ><svg
         width="16"
         height="16"
@@ -95,6 +90,21 @@
           fill="none"
           stroke="currentColor"
           stroke-width="2"><path d="M6 9l6 6 6-6" /></svg
+        ></button
+      >
+      <button
+        class="icon-btn close"
+        id="close"
+        title="Close (Esc)"
+        onclick={closeActivity}
+        ><svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg
         ></button
       >
     </div>
@@ -207,6 +217,9 @@
   @media (max-width: 760px) {
     .back {
       display: inline-flex;
+    }
+    .close {
+      display: none;
     }
     .detail-inner {
       padding: 12px 16px 40px;
