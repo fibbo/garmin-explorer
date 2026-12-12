@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { app, type Tab } from "./state.svelte";
+  import { app, goToActivity, type Tab } from "./state.svelte";
   import { startSync, sync } from "./sync.svelte";
   import { theme } from "./theme.svelte";
   import ThemeMenu from "./ThemeMenu.svelte";
@@ -16,7 +16,10 @@
   }
 
   function openTab(tab: Tab) {
-    location.hash = tab === "overview" ? "#/overview" : "#/";
+    if (tab === "overview") location.hash = "#/overview";
+    else if (app.detailOpen && app.selectedId != null)
+      goToActivity(app.selectedId);
+    else location.hash = app.returnTo;
   }
 </script>
 
