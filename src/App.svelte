@@ -6,7 +6,7 @@
   import { openRecording } from "./detail/recording.svelte";
   import Header from "./Header.svelte";
   import Overview from "./overview/Overview.svelte";
-  import { canonicalHash, parseRoute } from "./route";
+  import { canonicalHash, closeByBack, parseRoute, type Route } from "./route";
   import { app, closeActivity, stepThroughList } from "./state.svelte";
   import { save } from "./storage";
   import { initSync } from "./sync.svelte";
@@ -54,11 +54,15 @@
     if (!hadActivities) route();
   }
 
+  let lastRoute: Route["kind"] | null = null;
+
   function route() {
     if (!loaded || problem) return;
     const canonical = canonicalHash(location.hash);
     if (canonical) history.replaceState(null, "", canonical);
     const to = parseRoute(location.hash);
+    app.closeByBack = closeByBack(lastRoute, to, app.closeByBack);
+    lastRoute = to.kind;
     if (to.kind === "overview") {
       app.tab = "overview";
       return;
