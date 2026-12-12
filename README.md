@@ -1,4 +1,4 @@
-# Garmin Explorer
+# Pacenote
 
 A single-page browser for your Garmin Connect activities: list, filter and open every activity with its map, synced charts, laps and heart-rate zones, plus an overview of totals and records.
 The Coach tab adds a 4-week training plan that Claude keeps up to date, and a dashboard of your daily health values.
@@ -43,7 +43,7 @@ The Sync button downloads new activities through the official [Garmin Connect Pe
 
 1. Create a key at <https://connect.garmin.com/app/settings/personalApiToken>.
    It expires after at most a year, and Garmin emails you before that.
-2. Set `GARMIN_API_KEY` to the key in the shell that starts Garmin Explorer.
+2. Set `GARMIN_API_KEY` to the key in the shell that starts Pacenote.
 
 A sync refreshes the summaries of all activities and downloads the `.fit` file of every activity that has none in `data/fit/` yet.
 It works on top of an export or on an empty `data/` folder, so the full history can also come from the API alone.

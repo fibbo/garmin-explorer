@@ -69,7 +69,7 @@ export async function loadActivities(): Promise<Activity[]> {
   if (location.protocol === "file:")
     throw new DataError(
       "Start the server",
-      "Garmin Explorer can't be opened as a file. Start <code>serve.command</code>, or run <code>npm run serve</code> in its folder.",
+      "Pacenote can't be opened as a file. Start <code>serve.command</code>, or run <code>npm run serve</code> in its folder.",
     );
   const response = await fetch("data/index.json", { cache: "no-cache" });
   if (response.status === 404) throw new DataError("No data yet", NO_DATA_HELP);
@@ -82,7 +82,7 @@ export async function loadActivities(): Promise<Activity[]> {
   if (index.version !== DATA_VERSION)
     throw new DataError(
       "Data needs updating",
-      "data/ was written by another version of Garmin Explorer. Import your export again with <code>npm run import -- /path/to/export</code>, or move data/ away and sync again.",
+      "data/ was written by another version of Pacenote. Import your export again with <code>npm run import -- /path/to/export</code>, or move data/ away and sync again.",
     );
   return index.activities.map(toActivity);
 }

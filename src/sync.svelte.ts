@@ -125,7 +125,7 @@ export async function startSync(onChange: () => void, only?: "plan") {
     console.error("Sync:", error);
     last = null;
     const text =
-      "Lost the connection to the Garmin Explorer server. Is it still running?";
+      "Lost the connection to the Pacenote server. Is it still running?";
     showPanel("error", text);
     if (coach.planStatus.state === "updating")
       coach.planStatus = { state: "failed", text };

@@ -29,15 +29,18 @@
       ><svg
         width="15"
         height="15"
-        viewBox="0 0 24 24"
+        viewBox="3.75 3 18 18"
         fill="none"
         stroke="currentColor"
-        stroke-width="2.6"
+        stroke-width="2.4"
         stroke-linecap="round"
-        stroke-linejoin="round"><path d="M3 17l5-6 4 4 4-7 5 9" /></svg
+        stroke-linejoin="round"
+        ><path d="M6 20V9a5 5 0 0 1 10 0v4" /><path
+          d="M12.5 10.5 16 14l3.5-3.5"
+        /></svg
       ></span
     >
-    <span>Garmin Explorer</span>
+    <span>Pacenote</span>
   </div>
   <div class="tabs" role="tablist" hidden={!showTabs}>
     <button
