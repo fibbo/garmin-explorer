@@ -40,6 +40,8 @@ class AppState {
   listOpen = $state(false);
   /** Where closing an activity goes */
   returnTo = $state<"#/" | "#/list">("#/");
+  /** The entry before the activity in history is `returnTo` */
+  closeByBack = false;
   /** "all" or a year */
   overviewYear = $state("all");
   overviewMetric = $state<OverviewMetric>(load("ovMetric", "dist"));
@@ -73,15 +75,18 @@ class AppState {
 
 export const app = new AppState();
 
+/** Going from one open activity to another replaces it in history */
 export const goToActivity = (id: number) => {
-  location.hash = `#/a/${id}`;
+  if (app.tab === "coach" && app.detailOpen) location.replace(`#/a/${id}`);
+  else location.hash = `#/a/${id}`;
 };
 export const goToList = () => {
   location.hash = "#/list";
 };
 
 export const closeActivity = () => {
-  location.replace(app.returnTo);
+  if (app.closeByBack) history.back();
+  else location.replace(app.returnTo);
 };
 
 /** Opens an activity, clearing the filters first if they hide it. */
