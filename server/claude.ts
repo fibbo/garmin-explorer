@@ -81,7 +81,7 @@ export async function runClaude(o: {
     throw new ClaudeError(
       "Claude Code was not found. Install it, or check that the claude command runs in a terminal. The coach runs on Claude Code.",
     );
-  const cwd = mkdtempSync(join(tmpdir(), "garmin-coach-"));
+  const cwd = mkdtempSync(join(tmpdir(), "pacenote-"));
   try {
     const { code, stdout, stderr, timedOut } = await new Promise<{
       code: number | null;

@@ -50,7 +50,7 @@ export function readIndex(out: string): Summary[] {
   const index = JSON.parse(readFileSync(path, "utf8")) as Index;
   if (index.version !== DATA_VERSION)
     throw new UserError(
-      `${path} was written by another version of Garmin Explorer. Import your export again, or move ${out} away and sync again.`,
+      `${path} was written by another version of Pacenote. Import your export again, or move ${out} away and sync again.`,
     );
   return index.activities;
 }

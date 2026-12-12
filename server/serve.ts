@@ -1,4 +1,4 @@
-// Serves Garmin Explorer on http://localhost:8000 and runs the sync when the page asks.
+// Serves Pacenote on http://localhost:8000 and runs the sync when the page asks.
 //
 // Usage: npm run serve [-- --port 8000 --open]
 //
@@ -318,13 +318,13 @@ const server = createServer((req, res) => {
 server.on("error", (error: NodeJS.ErrnoException) => {
   console.error(
     error.code === "EADDRINUSE"
-      ? `Port ${port} is in use. Is Garmin Explorer already running? Use --port to pick another one.`
+      ? `Port ${port} is in use. Is Pacenote already running? Use --port to pick another one.`
       : error.message,
   );
   process.exit(1);
 });
 server.listen(port, "127.0.0.1", () => {
-  console.log(`Garmin Explorer is running on ${url}`);
+  console.log(`Pacenote is running on ${url}`);
   console.log("Press Ctrl+C to stop.");
   if (values.open)
     execFile(process.platform === "darwin" ? "open" : "xdg-open", [url]);

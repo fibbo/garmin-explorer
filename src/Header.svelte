@@ -37,7 +37,7 @@
         stroke-linejoin="round"><path d="M3 17l5-6 4 4 4-7 5 9" /></svg
       ></span
     >
-    <span>Garmin Explorer</span>
+    <span>Pacenote</span>
   </div>
   <div class="tabs" role="tablist" hidden={!showTabs}>
     <button

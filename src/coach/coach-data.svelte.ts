@@ -74,7 +74,7 @@ export async function saveNotes(notes: string) {
     });
   } catch {
     throw new Error(
-      "Lost the connection to the Garmin Explorer server. Is it still running?",
+      "Lost the connection to the Pacenote server. Is it still running?",
     );
   }
   if (!response.ok)
@@ -105,7 +105,7 @@ export async function sendToWatch(sessionId: string, travel: boolean) {
       id: sessionId,
       text:
         error instanceof TypeError
-          ? "Lost the connection to the Garmin Explorer server. Is it still running?"
+          ? "Lost the connection to the Pacenote server. Is it still running?"
           : (error as Error).message,
     };
   } finally {

@@ -103,7 +103,7 @@ async function sync(out: string, report: Report) {
   const key = process.env.GARMIN_API_KEY?.trim();
   if (!key)
     throw new UserError(
-      `GARMIN_API_KEY is not set. Create a key at ${KEY_URL} and set GARMIN_API_KEY in the shell that starts Garmin Explorer.`,
+      `GARMIN_API_KEY is not set. Create a key at ${KEY_URL} and set GARMIN_API_KEY in the shell that starts Pacenote.`,
     );
   const status = (text: string) => report({ type: "status", text });
   status("Connecting to Garmin Connect");
