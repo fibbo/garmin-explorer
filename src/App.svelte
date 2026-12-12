@@ -82,6 +82,14 @@
 
   function onKeyDown(e: KeyboardEvent) {
     if (
+      e.key === "Escape" &&
+      e.target instanceof HTMLElement &&
+      e.target.matches("input,select,textarea")
+    ) {
+      e.target.blur();
+      return;
+    }
+    if (
       problem ||
       e.defaultPrevented ||
       app.tab !== "coach" ||
